@@ -27,10 +27,27 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',HK='alkhazna.hide',D=[],OB=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v18',CARIN=[],CAROUT=[],pendC=null,DPAY=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v19',CARIN=[],CAROUT=[],pendC=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
-function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}HIDE=store.getItem(HK)==='1'}
+function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
+function saveQ(){if(store)store.setItem(QK,JSON.stringify(QS))}
+function qPaid(x){return (x.pays||[]).reduce(function(s,p){return s+p.amount},0)}
+function qRem(x){return Math.max(x.total-qPaid(x),0)}
+function qAdd(){var n=g('qn').trim(),t=parseFloat(g('qt')),m=parseInt(g('qm'));
+ if(!n||!(t>0)||!(m>0)){msg='اكتب الاسم والمبلغ الكلي وعدد الشهور';render();return}
+ if(!store){msg='المتصفح مش بيسمح بالحفظ';render();return}
+ QS.push({id:Date.now(),name:n,total:t,months:m,monthly:Math.round(t/m*100)/100,pays:[]});saveQ();msg='اتسجل القسط';render()}
+function qDel(id){if(!confirm('تمسح خطة القسط دي؟ (المصاريف اللي اتسجلت هتفضل)'))return;QS=QS.filter(function(x){return x.id!==id});saveQ();render()}
+function qForm(id,f){QP=(QP&&QP.id===id&&QP.f===(f?1:0))?null:{id:id,f:f?1:0};render()}
+function qCancel(){QP=null;render()}
+function qSave(id){var x=QS.filter(function(y){return y.id===id})[0];if(!x)return;
+ var a=parseFloat(g('qa')),w=g('qw'),d=g('qdt')||today();
+ if(QP&&QP.f)a=Math.min(x.monthly,qRem(x));
+ if(!(a>0)){msg='اكتب المبلغ';render();return}
+ (x.pays=x.pays||[]).push({amount:a,wallet:w,date:d});
+ D.push({id:Date.now(),type:'out',cat:'قسط: '+x.name,amount:a,wallet:w,date:d,note:'سداد قسط',paid:false});save();
+ QP=null;saveQ();msg=qRem(x)>0?'اتسجل السداد - الباقي '+fmt(qRem(x)):'اتسجل السداد - القسط خلص';render()}
 function toggleHide(){HIDE=!HIDE;if(store)store.setItem(HK,HIDE?'1':'0');render()}
 function forceUpdate(){try{if(store)store.setItem('alkhazna.lastForce',String(Date.now()))}catch(e){}
  var p=('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):Promise.resolve();
@@ -264,6 +281,8 @@ function render(){
   var row=function(x){var late=!x.paid&&x.date<td2;return '<div class="row"><div><b>'+esc(x.name)+'</b>'+(late?' <span class="out">متأخر</span>':'')+'<small>'+x.date+'</small></div><div><span class="'+(late?'out':'debt')+'">'+fmt(x.amount)+'</span><br><button class="sm" onclick="obPaid('+x.id+')">'+(x.paid?'رجّعه':'اتسدد')+'</button><button class="sm" onclick="obDel('+x.id+')">مسح</button></div></div>'};
   h+='<div class="card"><h3>القادمة</h3>'+(U.length?U.map(row).join(''):'مفيش التزامات مفتوحة')+'<small>الالتزام اللي بتسدده سجّله كمان كمصروف لو عايز يدخل في الحسابات.</small></div>';
   if(Pd.length)h+='<div class="card"><h3>اتسددت</h3>'+Pd.map(row).join('')+'</div>';
+  h+='<div class="card"><h3>الاقساط</h3><input id="qn" placeholder="اسم القسط (موبايل، غسالة...)"><input id="qt" type="number" inputmode="decimal" placeholder="المبلغ الكلي"><input id="qm" type="number" inputmode="numeric" placeholder="عدد الشهور"><button class="save" onclick="qAdd()">حفظ القسط</button></div>';
+  if(QS.length)h+='<div class="card"><h3>خطط الاقساط</h3>'+QS.map(function(x){var pd2=qPaid(x),rem=qRem(x),kn=Math.floor(pd2/x.monthly);return '<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+esc(x.name)+'</b> <small>القسط الشهري: '+fmt(x.monthly)+' × '+x.months+' شهر</small>'+(pd2>0?'<small>اتدفع '+fmt(pd2)+' من '+fmt(x.total)+(kn>0?' (حوالي '+kn+' قسط)':'')+'</small>':'')+'</span><span class="'+(rem>0?'debt':'in')+'">'+fmt(rem)+'</span></div>'+((x.pays||[]).length?'<small>'+x.pays.map(function(p){return fmt(p.amount)+' من '+esc(p.wallet)+' - '+p.date}).join(' | ')+'</small>':'')+(rem>0?'<div><button class="sm" onclick="qForm('+x.id+',1)">سداد قسط</button><button class="sm" onclick="qForm('+x.id+',0)">سداد مبلغ</button></div>':'<small class="in">خلص</small>')+'<button class="sm" onclick="qDel('+x.id+')">مسح</button></div>'+(QP&&QP.id===x.id?'<div style="background:#faf7ef;border:1px solid #e5d9b8;border-radius:10px;padding:8px;margin:4px 0">'+(QP.f?'<div style="margin:4px 0"><b>سداد قسط: '+fmt(Math.min(x.monthly,rem))+'</b></div>':'<input id="qa" type="number" inputmode="decimal" placeholder="المبلغ" value="'+Math.min(x.monthly,rem)+'">')+'<select id="qw">'+W.map(function(w){return '<option>'+esc(w)+'</option>'}).join('')+'</select><input id="qdt" type="date" value="'+td2+'"><button class="save" onclick="qSave('+x.id+')">سجّل السداد</button><button class="sm" onclick="qCancel()">إلغاء</button></div>':'')}).join('')+'<small>كل سداد بيتسجل كمصروف "قسط: الاسم" من المحفظة اللي بتختارها.</small></div>';
  }
  if(cur===4){
   h+='<div class="card"><h3>القوائم</h3><small>سطر لكل بند. المحفظة: الاسم|الرصيد الافتتاحي (مثال: كاش|500). من غير رقم = حركة بس</small><div>الإيراد</div><textarea id="ci" rows="4">'+esc(CFG.in.join('\n'))+'</textarea><div>المصروف</div><textarea id="co" rows="6">'+esc(CFG.out.join('\n'))+'</textarea><div>المحافظ</div><textarea id="cw" rows="4">'+esc(CFG.wallets.map(function(w){return w.n+((w.o===null||w.o===undefined)?'':'|'+w.o)}).join('\n'))+'</textarea><button class="save" onclick="saveCfg()">حفظ القوايم</button><label class="sm" style="display:inline-block;margin-top:8px">تحميل إعدادات من ملف<input type="file" accept=".json" onchange="importCfg(event)" style="display:none"></label></div>';

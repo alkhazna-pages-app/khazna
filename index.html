@@ -52,7 +52,7 @@ applyCfg();
 function lines(t){return t.split('\n').map(function(x){return x.trim()}).filter(Boolean)}
 function saveCfg(){var i=lines(document.getElementById('ci').value),o=lines(document.getElementById('co').value),w=lines(document.getElementById('cw').value);
  if(!i.length||!o.length||!w.length){msg='كل قايمة لازم يبقى فيها سطر على الأقل';render();return}
- CFG={in:i,out:o,wallets:w.map(function(l){var p=l.split('|');var ov=p.length>1?parseFloat(p[1].trim().replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)})):NaN;return{n:p[0].trim(),o:isNaN(ov)?null:ov}})};
+ CFG={in:i,out:o,wallets:w.map(function(l){var p=l.split(/[|=]/);var ov=p.length>1?parseFloat(p[1].trim().replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)})):NaN;return{n:p[0].trim(),o:isNaN(ov)?null:ov}})};
  if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();msg='اتحفظت الإعدادات';render()}
 function importCfg(ev){var f=ev.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);if(x.config)x=x.config;if(!(x.in&&x.out&&x.wallets))throw 0;CFG=x;if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();msg='اتحملت الإعدادات';render()}catch(e){msg='ملف الإعدادات غلط';render()}};r.readAsText(f)}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -121,6 +121,25 @@ function applyRestore(t,skipConfirm){try{var x=JSON.parse(t),e=Array.isArray(x)?
  if(!skipConfirm&&!confirm('هيستبدل كل البيانات الحالية. متأكد؟'))return;
  D=e;save();if(Array.isArray(x.obligations)){OB=x.obligations;saveOB()}if(x.config&&x.config.in&&x.config.out&&x.config.wallets){CFG=x.config;if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg()}msg='اترجعت البيانات';render()}catch(er){msg='الملف غلط';render()}}
 function restore(ev){var f=ev.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){applyRestore(r.result)};r.readAsText(f)}
+function healWallets(){
+ var ren={},list=[],seen={},changed=false;
+ CFG.wallets.forEach(function(w){
+  var n=w.n,o=(w.o===undefined?null:w.o),m=/^(.*?)[=|]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(n);
+  if(m){n=m[1].trim();if(o===null||o==='')o=parseFloat(m[2]);ren[w.n]=n;changed=true}
+  var k=n.replace(/\s+/g,'').replace(/كاش$/,'')||n;
+  if(seen[k]!==undefined){var t=list[seen[k]];ren[w.n]=t.n;if(n!==t.n)ren[n]=t.n;
+   if((t.o===null||t.o===''||t.o===undefined)&&o!==null&&o!==''&&o!==undefined)t.o=o;changed=true}
+  else{seen[k]=list.length;list.push({n:n,o:(o===''||o===undefined?null:o)})}
+ });
+ if(!changed)return;
+ CFG.wallets=list;
+ var valid={};list.forEach(function(w){valid[w.n]=1});
+ D.forEach(function(x){var w2=x.wallet||'';
+  if(ren[w2]&&valid[ren[w2]])x.wallet=ren[w2];
+  else if(!valid[w2]){var m2=/^(.*?)[=|]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(w2);if(m2&&valid[m2[1].trim()])x.wallet=m2[1].trim()}});
+ if(store){store.setItem(CFGKEY,JSON.stringify(CFG));store.setItem(KEY,JSON.stringify(D))}
+ applyCfg();
+}
 var pendW=null;
 function checkHash(){try{var h=decodeURIComponent(location.hash||'');if(h.indexOf('#w=')!==0)return;h.slice(3).split(';').forEach(function(p){var i=p.lastIndexOf('|');if(i<1)return;var n=p.slice(0,i).trim(),o=parseFloat(p.slice(i+1));if(n&&!isNaN(o))(pendW=pendW||[]).push({n:n,o:o})})}catch(e){}}
 function applyWallets(){if(!pendW)return;pendW.forEach(function(p){var k=p.n.replace(/\s+/g,''),f=-1;CFG.wallets.forEach(function(w,ix){if(w.n===p.n||w.n.replace(/\s+/g,'')===k)f=ix});if(f>-1)CFG.wallets[f].o=p.o;else CFG.wallets.push({n:p.n,o:p.o})});if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();pendW=null;try{history.replaceState(null,'',location.pathname)}catch(e){}msg='اتطبقت أرصدة المحافظ';cur=1;render()}
@@ -159,7 +178,7 @@ function render(){
   h+='<div class="card" style="display:flex;justify-content:space-around;text-align:center"><div>دخل<br><b class="in">'+fmt(tin)+'</b></div><div>طلع<br><b class="out">'+fmt(tout)+'</b></div><div>الصافي<br><b>'+fmt(tin-tout)+'</b></div></div>';
   h+='<div class="card">'+(L.length?'':'مفيش حاجة هنا')+L.map(function(x){
    var c=x.type==='in'?'in':x.type==='out'?'out':'debt',isM=x.type==='in'||x.type==='out';
-   return '<div class="row"><div><b>'+T[x.type]+'</b> - '+esc(x.cat)+(x.who?' - '+esc(x.who):'')+(x.wallet?' - '+esc(x.wallet):'')+'<small>'+x.date+(x.note?' - '+esc(x.note):'')+(x.paid?' - اتسدد':'')+(x.split?' - جزء من دفعة '+fmt(x.splitTotal):'')+(isM?' - الرصيد بعده '+fmt(BAL[x.id]):'')+'</small></div><div><span class="'+c+'">'+fmt(x.amount)+'</span><br>'+((x.type==='owe'||x.type==='lent')?'<button class="sm" onclick="paid('+x.id+')">'+(x.paid?'رجّعه':'اتسدد')+'</button>':'')+'<button class="sm" onclick="del('+x.id+')">مسح</button></div></div>'}).join('')+'</div>';
+   return '<div class="row"><div><b>'+T[x.type]+'</b> - '+esc(x.cat)+(x.who?' - '+esc(x.who):'')+(x.wallet?'<br>'+esc(x.wallet):'')+'<small>'+x.date+(x.note?' - '+esc(x.note):'')+(x.paid?' - اتسدد':'')+(x.split?' - جزء من دفعة '+fmt(x.splitTotal):'')+(isM?' - الرصيد بعده '+fmt(BAL[x.id]):'')+'</small></div><div><span class="'+c+'">'+fmt(x.amount)+'</span><br>'+((x.type==='owe'||x.type==='lent')?'<button class="sm" onclick="paid('+x.id+')">'+(x.paid?'رجّعه':'اتسدد')+'</button>':'')+'<button class="sm" onclick="del('+x.id+')">مسح</button></div></div>'}).join('')+'</div>';
  }else if(cur===2){
   var td=today(),s=function(f){return D.filter(f).reduce(function(a,x){return a+x.amount},0)};
   var pl={day:'النهارده',week:'آخر ٧ أيام',month:'الشهر ده',all:'الكل'};
@@ -188,6 +207,6 @@ function render(){
  document.getElementById('m').innerHTML=h;
  if(FS){['a','wl','n','d'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}
-if(store){loadCfg();load()}checkHash();render();
+if(store){loadCfg();load();healWallets()}checkHash();render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});var __cc=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(__cc)return;__cc=true;location.reload()})}
 </script></body></html>

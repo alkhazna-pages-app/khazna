@@ -27,11 +27,17 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',HK='alkhazna.hide',D=[],OB=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',HK='alkhazna.hide',D=[],OB=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v15';
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
 function toggleHide(){HIDE=!HIDE;if(store)store.setItem(HK,HIDE?'1':'0');render()}
+function forceUpdate(){try{if(store)store.setItem('alkhazna.lastForce',String(Date.now()))}catch(e){}
+ var p=('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):Promise.resolve();
+ p.then(function(){return('caches' in window)?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(function(){location.reload()}).catch(function(){location.reload()})}
+function verCheck(){var lf=0;try{lf=Number(store&&store.getItem('alkhazna.lastForce')||0)}catch(e){}
+ if(Date.now()-lf<300000)return;
+ fetch('sw.js?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/alkhazna-v\d+/);if(m&&m[0]!==APPV)forceUpdate()}).catch(function(){})}
 function setPer(v){PER=v;render()}
 function setLPer(v){LPER=v;render()}
 function addDays(d,n){var t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
@@ -203,11 +209,12 @@ function render(){
  }
  if(cur===4){
   h+='<div class="card"><h3>القوائم</h3><small>سطر لكل بند. المحفظة: الاسم|الرصيد الافتتاحي (مثال: كاش|500). من غير رقم = حركة بس</small><div>الإيراد</div><textarea id="ci" rows="4">'+esc(CFG.in.join('\n'))+'</textarea><div>المصروف</div><textarea id="co" rows="6">'+esc(CFG.out.join('\n'))+'</textarea><div>المحافظ</div><textarea id="cw" rows="4">'+esc(CFG.wallets.map(function(w){return w.n+((w.o===null||w.o===undefined)?'':'|'+w.o)}).join('\n'))+'</textarea><button class="save" onclick="saveCfg()">حفظ القوايم</button><label class="sm" style="display:inline-block;margin-top:8px">تحميل إعدادات من ملف<input type="file" accept=".json" onchange="importCfg(event)" style="display:none"></label></div>';
-  h+='<div class="card"><h3>نسخة احتياطية</h3><button class="sm" onclick="backup()">حفظ نسخة</button><label class="sm" style="display:inline-block">استرجاع<input type="file" accept=".json" onchange="restore(event)" style="display:none"></label></div><div class="msg">'+esc(msg)+'</div>';
+  h+='<div class="card"><h3>نسخة احتياطية</h3><button class="sm" onclick="backup()">حفظ نسخة</button><label class="sm" style="display:inline-block">استرجاع<input type="file" accept=".json" onchange="restore(event)" style="display:none"></label></div>';
+  h+='<div class="card"><h3>تحديث التطبيق</h3><small>بيجيب آخر نسخة من التطبيق من غير ما يمسح أي حاجة من بياناتك</small><button class="sm" onclick="forceUpdate()">تحديث التطبيق</button></div><div class="msg">'+esc(msg)+'</div>';
  }
  document.getElementById('m').innerHTML=h;
  if(FS){['a','wl','n','d'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}
-if(store){loadCfg();load();healWallets()}checkHash();render();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});var __cc=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(__cc)return;__cc=true;location.reload()})}
+if(store){loadCfg();load();healWallets()}checkHash();render();try{verCheck()}catch(e){}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){if(r)r.update()}).catch(function(){});var __cc=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(__cc)return;__cc=true;location.reload()})}
 </script></body></html>

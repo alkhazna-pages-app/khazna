@@ -68,6 +68,23 @@ function slAdd(){keepForm();SL.push({a:'',c:CATS[type][0]});render()}
 function slDel(i){if(SL.length<=2)return;keepForm();SL.splice(i,1);render()}
 function slSum(){return SL.reduce(function(a,x){return a+(parseFloat(x.a)||0)},0)}
 function updRem(){var e=document.getElementById('rem');if(!e)return;var t=parseFloat(g('a'))||0,r=Math.round((t-slSum())*100)/100;e.className=r===0?'in':'out';e.innerText=r===0?'تمام، المجموع مظبوط':(r>0?'المتبقي: ':'زيادة: ')+fmt(Math.abs(r))}
+var OCRP=null;
+function loadOCR(){if(window.Tesseract)return Promise.resolve(1);if(OCRP)return OCRP;OCRP=new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=function(){res(1)};sc.onerror=function(){OCRP=null;rej(new Error('cdn'))};document.head.appendChild(sc)});return OCRP}
+function ost(t){var e=document.getElementById('ocrst');if(e)e.innerText=t}
+function normD(s){return String(s).replace(/[\u0660-\u0669]/g,function(d){return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)}).replace(/[\u06f0-\u06f9]/g,function(d){return '\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9'.indexOf(d)})}
+function pickAmount(t){t=normD(t);var lines=t.split(/\n+/),best=null,i;for(i=0;i<lines.length;i++){var ln=lines[i];if(/\u0631\u0635\u064a\u062f|balance|available/i.test(ln))continue;var re=/(\d{1,3}(?:[,\u066c\s]\d{3})+(?:[.\u066b]\d{1,2})?|\d+(?:[.\u066b]\d{1,2})?)/g,m;while((m=re.exec(ln))){var raw=m[1],digits=raw.replace(/[^\d]/g,'');if(digits.length>8)continue;var v=parseFloat(raw.replace(/[,\u066c\s]/g,'').replace(/\u066b/g,'.'));if(!(v>0))continue;if(v>=1900&&v<=2100)continue;var kw=/\u062c\u0646\u064a\u0647|\u062c\u0645|EGP|egp/i.test(ln)?1e9:0;var score=kw+v;if(!best||score>best.s)best={s:score,v:v}}}return best?best.v:null}
+function ocrShot(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(f)ocrFile(f)}
+function ocrFile(f){
+ if(!(type==='in'||type==='out'))return;
+ ost('\u0628\u064a\u0642\u0631\u0623 \u0627\u0644\u0635\u0648\u0631\u0629... \u0623\u0648\u0644 \u0645\u0631\u0629 \u0645\u0645\u0643\u0646 \u062a\u0627\u062e\u062f \u062f\u0642\u064a\u0642\u0629');
+ loadOCR().then(function(){
+  return Tesseract.recognize(f,'ara+eng',{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5',langPath:'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_fast@main',gzip:false,cacheMethod:'none',logger:function(x){if(x.status==='recognizing text')ost('\u0628\u064a\u0642\u0631\u0623 \u0627\u0644\u0635\u0648\u0631\u0629... '+Math.round((x.progress||0)*100)+'%')}})
+ }).then(function(r){
+  var a=pickAmount(r&&r.data&&r.data.text||'');
+  if(a>0){var e=document.getElementById('a');if(e){e.value=a;updRem()}ost('\u0644\u0642\u064a\u062a \u0645\u0628\u0644\u063a: '+fmt(a)+' \u060c \u0631\u0627\u062c\u0639\u0647 \u0648\u0643\u0645\u0651\u0644 \u0627\u0644\u0628\u0627\u0642\u064a \u0648\u0627\u0636\u063a\u0637 \u062d\u0641\u0638')}
+  else ost('\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u062f\u062f \u0627\u0644\u0645\u0628\u0644\u063a \u0645\u0646 \u0627\u0644\u0635\u0648\u0631\u0629\u060c \u0627\u0643\u062a\u0628\u0647 \u0628\u0646\u0641\u0633\u0643');
+ }).catch(function(){ost('\u0627\u0644\u0642\u0631\u0627\u0621\u0629 \u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u062a \u0623\u0648\u0644 \u0645\u0631\u0629 \u0639\u0634\u0627\u0646 \u062a\u062a\u062c\u0647\u0632. \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a \u0648\u0627\u0646\u062a \u0645\u062a\u0635\u0644')});
+}
 function add(){var a=parseFloat(g('a'));
  if(!(a>0)){msg='اكتب المبلغ الأول';render();return}
  if(!store){msg='المتصفح مش بيسمح بالحفظ';render();return}
@@ -101,6 +118,7 @@ function render(){
   if(type==='owe'||type==='lent')h+='<input id="w" placeholder="'+(type==='owe'?'لمين؟':'مين واخد منك؟')+'">';
   h+='<input id="n" placeholder="ملاحظة (اختياري)"><input id="d" type="date" value="'+today()+'">';
   if(canSplit)h+='<button class="sm" onclick="toggleSplit()">'+(SPLIT?'إلغاء التقسيم':'قسّم المبلغ على أكتر من بند')+'</button>';
+  if(canSplit)h+='<label class="sm" style="display:block;text-align:center;margin-top:6px">\u{1F4F7} \u0627\u0642\u0631\u0623 \u0627\u0644\u0645\u0628\u0644\u063a \u0645\u0646 \u0635\u0648\u0631\u0629 \u062a\u062d\u0648\u064a\u0644<input type="file" accept="image/*" onchange="ocrShot(event)" style="display:none"></label><div id="ocrst" class="msg"></div>';
   h+='<button class="save" onclick="add()">حفظ</button><div class="msg">'+esc(msg)+'</div></div>';
   if(!store)h+='<div class="card out">الحفظ مش شغال في المتصفح ده.</div>';
  }else if(cur===1){

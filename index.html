@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',HK='alkhazna.hide',D=[],OB=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v15';
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',HK='alkhazna.hide',D=[],OB=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v16',CARIN=[],CAROUT=[],pendC=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -52,7 +52,7 @@ var DEF={in:['إيراد','أخرى'],out:['مصروف','أخرى'],wallets:[{n:
 var CFG=DEF,CATS,W,OPEN={};
 function loadCfg(){var c=null;try{c=JSON.parse(store.getItem(CFGKEY))}catch(e){}
  if(c&&c.in&&c.out&&c.wallets)CFG=c;else CFG=DEF;applyCfg()}
-function applyCfg(){CATS={in:CFG.in,out:CFG.out,owe:['أخرى'],lent:['أخرى']};
+function applyCfg(){if(!Array.isArray(CFG.carIn))CFG.carIn=[];if(!Array.isArray(CFG.carOut))CFG.carOut=[];CARIN=CFG.carIn;CAROUT=CFG.carOut;CATS={in:CFG.in,out:CFG.out,owe:['أخرى'],lent:['أخرى']};
  W=CFG.wallets.map(function(w){return w.n});OPEN={};CFG.wallets.forEach(function(w){OPEN[w.n]=(w.o===null||w.o===undefined||w.o==='')?null:Number(w.o)})}
 applyCfg();
 function lines(t){return t.split('\n').map(function(x){return x.trim()}).filter(Boolean)}
@@ -147,13 +147,17 @@ function healWallets(){
  applyCfg();
 }
 var pendW=null;
-function checkHash(){try{var h=decodeURIComponent(location.hash||'');if(h.indexOf('#w=')!==0)return;h.slice(3).split(';').forEach(function(p){var i=p.lastIndexOf('|');if(i<1)return;var n=p.slice(0,i).trim(),o=parseFloat(p.slice(i+1));if(n&&!isNaN(o))(pendW=pendW||[]).push({n:n,o:o})})}catch(e){}}
+function checkHash(){try{var h=decodeURIComponent(location.hash||'');if(h.indexOf('#c=')===0){var x=JSON.parse(h.slice(3));if(x&&Array.isArray(x.in)&&Array.isArray(x.out))pendC={in:x.in,out:x.out};return}if(h.indexOf('#w=')!==0)return;h.slice(3).split(';').forEach(function(p){var i=p.lastIndexOf('|');if(i<1)return;var n=p.slice(0,i).trim(),o=parseFloat(p.slice(i+1));if(n&&!isNaN(o))(pendW=pendW||[]).push({n:n,o:o})})}catch(e){}}
 function applyWallets(){if(!pendW)return;pendW.forEach(function(p){var k=p.n.replace(/\s+/g,''),f=-1;CFG.wallets.forEach(function(w,ix){if(w.n===p.n||w.n.replace(/\s+/g,'')===k)f=ix});if(f>-1)CFG.wallets[f].o=p.o;else CFG.wallets.push({n:p.n,o:p.o})});if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();pendW=null;try{history.replaceState(null,'',location.pathname)}catch(e){}msg='اتطبقت أرصدة المحافظ';cur=1;render()}
 function cancelWallets(){pendW=null;try{history.replaceState(null,'',location.pathname)}catch(e){}render()}
+function applyCar(){if(!pendC)return;CFG.carIn=pendC.in;CFG.carOut=pendC.out;if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();pendC=null;try{history.replaceState(null,'',location.pathname)}catch(e){}msg='اتطبقت بنود العربية';cur=2;render()}
+function cancelCar(){pendC=null;try{history.replaceState(null,'',location.pathname)}catch(e){}render()}
+function saveCar(){CFG.carIn=CATS.in.filter(function(c,i){var e=document.getElementById('cari'+i);return e&&e.checked});CFG.carOut=CATS.out.filter(function(c,i){var e=document.getElementById('caro'+i);return e&&e.checked});if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();msg='اتحفظت بنود العربية';render()}
 function render(){
  for(var i=0;i<5;i++)document.getElementById('t'+i).className=i===cur?'on':'';
  var h='';document.getElementById('eye').innerText=HIDE?'👁 إظهار':'👁 إخفاء';
  if(pendW)h+='<div class="card" style="border-color:#b3261e"><h3>تطبيق المحافظ دي؟</h3>'+pendW.map(function(p){return '<div class="row"><span>'+esc(p.n)+'</span><span>'+fmt(p.o)+'</span></div>'}).join('')+'<small>القوايم والمدخلات التانية مش هتتغير</small><button class="save" onclick="applyWallets()">تطبيق المحافظ</button><button class="sm" onclick="cancelWallets()">إلغاء</button></div>';
+ if(pendC)h+='<div class="card" style="border-color:#b3261e"><h3>تحسب بنود العربية دي؟</h3><div>الإيراد: '+pendC.in.map(esc).join('، ')+'</div><div>المصروف: '+pendC.out.map(esc).join('، ')+'</div><small>تقدر تعدلها في أي وقت من الإعدادات</small><button class="save" onclick="applyCar()">تطبيق</button><button class="sm" onclick="cancelCar()">إلغاء</button></div>';
  if(cur===0){
   h+='<div class="types">'+['in','out','owe','lent'].map(function(t){return '<button class="'+(t===type?'on':'')+'" onclick="setType(\''+t+'\')">'+T[t]+'</button>'}).join('')+'</div><div class="card">';
   h+='<input id="a" type="number" inputmode="decimal" placeholder="'+(SPLIT?'المبلغ الكلي بالجنيه':'المبلغ بالجنيه')+'" oninput="updRem()" autofocus>';
@@ -192,6 +196,7 @@ function render(){
   h+='<div class="types" style="grid-template-columns:repeat(4,1fr)">'+['day','week','month','all'].map(function(k){return '<button class="'+(k===PER?'on':'')+'" style="padding:10px 2px;font-size:15px" onclick="setPer(\''+k+'\')">'+pl[k]+'</button>'}).join('')+'</div>';
   var inP=s(function(x){return x.type==='in'&&inPer(x)}),outP=s(function(x){return x.type==='out'&&inPer(x)});
   h+='<div class="card"><h3>'+pl[PER]+'</h3><div>إيراد: <span class="in">'+fmt(inP)+'</span></div><div>مصروف: <span class="out">'+fmt(outP)+'</span></div><div class="big">الصافي: '+fmt(inP-outP)+'</div></div>';
+  if(CARIN.length||CAROUT.length){var ci=s(function(x){return x.type==='in'&&inPer(x)&&CARIN.indexOf(x.cat)>-1}),co=s(function(x){return x.type==='out'&&inPer(x)&&CAROUT.indexOf(x.cat)>-1});h+='<div class="card"><h3>صافي العربية</h3><div>إيراد العربية: <span class="in">'+fmt(ci)+'</span></div><div>مصروف العربية: <span class="out">'+fmt(co)+'</span></div><div class="big">الصافي: '+fmt(ci-co)+'</div><small>إيراد بنود العربية ناقص مصاريفها في الفترة دي. مش بيأثر على أرصدة المحافظ ولا على إجمالي الخزنة.</small></div>'}
   var cats={};D.filter(function(x){return x.type==='out'&&inPer(x)}).forEach(function(x){cats[x.cat]=(cats[x.cat]||0)+x.amount});
   var ks=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]});
   if(ks.length)h+='<div class="card"><h3>المصروف حسب البند</h3>'+ks.map(function(k){return '<div class="row"><span>'+esc(k)+'</span><span class="out">'+fmt(cats[k])+'</span></div>'}).join('')+'</div>';
@@ -209,6 +214,7 @@ function render(){
  }
  if(cur===4){
   h+='<div class="card"><h3>القوائم</h3><small>سطر لكل بند. المحفظة: الاسم|الرصيد الافتتاحي (مثال: كاش|500). من غير رقم = حركة بس</small><div>الإيراد</div><textarea id="ci" rows="4">'+esc(CFG.in.join('\n'))+'</textarea><div>المصروف</div><textarea id="co" rows="6">'+esc(CFG.out.join('\n'))+'</textarea><div>المحافظ</div><textarea id="cw" rows="4">'+esc(CFG.wallets.map(function(w){return w.n+((w.o===null||w.o===undefined)?'':'|'+w.o)}).join('\n'))+'</textarea><button class="save" onclick="saveCfg()">حفظ القوايم</button><label class="sm" style="display:inline-block;margin-top:8px">تحميل إعدادات من ملف<input type="file" accept=".json" onchange="importCfg(event)" style="display:none"></label></div>';
+  h+='<div class="card"><h3>العربية</h3><small>علّم على البنود اللي تدخل في حساب صافي العربية</small><div style="margin-top:6px">الإيراد</div>'+CATS.in.map(function(c,i){return '<label style="display:block;text-align:right;margin:2px 0"><input type="checkbox" id="cari'+i+'"'+(CARIN.indexOf(c)>-1?' checked':'')+' style="width:auto;padding:0;margin-left:6px">'+esc(c)+'</label>'}).join('')+'<div style="margin-top:6px">المصروف</div>'+CATS.out.map(function(c,i){return '<label style="display:block;text-align:right;margin:2px 0"><input type="checkbox" id="caro'+i+'"'+(CAROUT.indexOf(c)>-1?' checked':'')+' style="width:auto;padding:0;margin-left:6px">'+esc(c)+'</label>'}).join('')+'<button class="save" onclick="saveCar()" style="margin-top:8px">حفظ العربية</button></div>';
   h+='<div class="card"><h3>نسخة احتياطية</h3><button class="sm" onclick="backup()">حفظ نسخة</button><label class="sm" style="display:inline-block">استرجاع<input type="file" accept=".json" onchange="restore(event)" style="display:none"></label></div>';
   h+='<div class="card"><h3>تحديث التطبيق</h3><small>بيجيب آخر نسخة من التطبيق من غير ما يمسح أي حاجة من بياناتك</small><button class="sm" onclick="forceUpdate()">تحديث التطبيق</button></div><div class="msg">'+esc(msg)+'</div>';
  }

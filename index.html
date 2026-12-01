@@ -164,6 +164,7 @@ function render(){
  }else if(cur===1){
   var tb=totalBal(),allSet=W.every(function(w){return OPEN[w]!==null&&OPEN[w]!==undefined});
   h+='<div class="card" style="text-align:center"><small>'+(allSet?'رصيد الخزنة':'حركة الخزنة')+'</small><div class="'+(tb<0?'out':'in')+'" style="font-size:22px;font-weight:bold">'+fmt(tb)+'</div>'+(allSet?'':'<small style="display:block;color:#888">في محفظة لسه معندهاش رصيد افتتاحي، الرقم ده حركة بس مش رصيد حقيقي</small>')+'</div>';
+  h+='<div class="card" style="padding:6px 12px">'+W.map(function(w){var set=OPEN[w]!==null&&OPEN[w]!==undefined;var b=walBal(w);return '<div class="row" style="padding:5px 0;font-size:14px"><span>'+(set?'رصيد ':'حركة ')+esc(w)+'</span><span class="'+(b<0?'out':'in')+'">'+fmt(b)+'</span></div>'}).join('')+'</div>';
   var asc=D.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}),run=0,BAL={};
   asc.forEach(function(x){if(x.type==='in')run+=x.amount;else if(x.type==='out')run-=x.amount;BAL[x.id]=run});
   var td1=today(),yr=td1.slice(0,4);

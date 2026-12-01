@@ -62,6 +62,8 @@ function tab(i){cur=i;msg="";render()}
 function setType(t){type=t;msg='';SPLIT=false;SL=[];render()}
 function g(id){var e=document.getElementById(id);return e?e.value:''}
 function keepForm(){FS={a:g('a'),wl:g('wl'),n:g('n'),d:g('d')}}
+function walBal(w){var set=OPEN[w]!==null&&OPEN[w]!==undefined;return D.reduce(function(s,x){var xw=x.wallet||W[0];return xw!==w?s:x.type==='in'?s+x.amount:x.type==='out'?s-x.amount:s},set?OPEN[w]:0)}
+function totalBal(){return W.reduce(function(a,w){return a+walBal(w)},0)}
 function toggleSplit(){keepForm();SPLIT=!SPLIT;if(SPLIT&&!SL.length)SL=[{a:'',c:CATS[type][0]},{a:'',c:CATS[type][0]}];msg='';render()}
 function slSet(i,k,v){SL[i][k]=v;updRem()}
 function slAdd(){keepForm();SL.push({a:'',c:CATS[type][0]});render()}
@@ -122,6 +124,8 @@ function render(){
   h+='<button class="save" onclick="add()">حفظ</button><div class="msg">'+esc(msg)+'</div></div>';
   if(!store)h+='<div class="card out">الحفظ مش شغال في المتصفح ده.</div>';
  }else if(cur===1){
+  var tb=totalBal();
+  h+='<div class="card" style="text-align:center"><small>رصيد الخزنة</small><div class="'+(tb<0?'out':'in')+'" style="font-size:22px;font-weight:bold">'+fmt(tb)+'</div></div>';
   var asc=D.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}),run=0,BAL={};
   asc.forEach(function(x){if(x.type==='in')run+=x.amount;else if(x.type==='out')run-=x.amount;BAL[x.id]=run});
   var td1=today(),yr=td1.slice(0,4);

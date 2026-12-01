@@ -1,4 +1,4 @@
-const V='alkhazna-v14';
+const V='alkhazna-v15';
 const OCRC='alkhazna-ocr';
 const OCRH=['cdn.jsdelivr.net','tessdata.projectnaptha.com','unpkg.com'];
 const FILES=['./','./index.html','./manifest.webmanifest'];
@@ -7,6 +7,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const u=new URL(e.request.url);
+ if(u.search.indexOf('nc=')>-1){e.respondWith(fetch(e.request));return}
  if(OCRH.indexOf(u.hostname)>-1){
   e.respondWith(caches.open(OCRC).then(c=>c.match(e.request).then(r=>r||fetch(e.request).then(fr=>{if(fr&&(fr.ok||fr.type==='opaque'))c.put(e.request,fr.clone());return fr}))));
   return;

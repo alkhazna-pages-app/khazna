@@ -121,9 +121,14 @@ function applyRestore(t,skipConfirm){try{var x=JSON.parse(t),e=Array.isArray(x)?
  if(!skipConfirm&&!confirm('هيستبدل كل البيانات الحالية. متأكد؟'))return;
  D=e;save();if(Array.isArray(x.obligations)){OB=x.obligations;saveOB()}if(x.config&&x.config.in&&x.config.out&&x.config.wallets){CFG=x.config;if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg()}msg='اترجعت البيانات';render()}catch(er){msg='الملف غلط';render()}}
 function restore(ev){var f=ev.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){applyRestore(r.result)};r.readAsText(f)}
+var pendW=null;
+function checkHash(){try{var h=decodeURIComponent(location.hash||'');if(h.indexOf('#w=')!==0)return;h.slice(3).split(';').forEach(function(p){var i=p.lastIndexOf('|');if(i<1)return;var n=p.slice(0,i).trim(),o=parseFloat(p.slice(i+1));if(n&&!isNaN(o))(pendW=pendW||[]).push({n:n,o:o})})}catch(e){}}
+function applyWallets(){if(!pendW)return;pendW.forEach(function(p){var k=p.n.replace(/\s+/g,''),f=-1;CFG.wallets.forEach(function(w,ix){if(w.n===p.n||w.n.replace(/\s+/g,'')===k)f=ix});if(f>-1)CFG.wallets[f].o=p.o;else CFG.wallets.push({n:p.n,o:p.o})});if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();pendW=null;try{history.replaceState(null,'',location.pathname)}catch(e){}msg='اتطبقت أرصدة المحافظ';cur=1;render()}
+function cancelWallets(){pendW=null;try{history.replaceState(null,'',location.pathname)}catch(e){}render()}
 function render(){
  for(var i=0;i<5;i++)document.getElementById('t'+i).className=i===cur?'on':'';
  var h='';document.getElementById('eye').innerText=HIDE?'👁 إظهار':'👁 إخفاء';
+ if(pendW)h+='<div class="card" style="border-color:#b3261e"><h3>تطبيق المحافظ دي؟</h3>'+pendW.map(function(p){return '<div class="row"><span>'+esc(p.n)+'</span><span>'+fmt(p.o)+'</span></div>'}).join('')+'<small>القوايم والمدخلات التانية مش هتتغير</small><button class="save" onclick="applyWallets()">تطبيق المحافظ</button><button class="sm" onclick="cancelWallets()">إلغاء</button></div>';
  if(cur===0){
   h+='<div class="types">'+['in','out','owe','lent'].map(function(t){return '<button class="'+(t===type?'on':'')+'" onclick="setType(\''+t+'\')">'+T[t]+'</button>'}).join('')+'</div><div class="card">';
   h+='<input id="a" type="number" inputmode="decimal" placeholder="'+(SPLIT?'المبلغ الكلي بالجنيه':'المبلغ بالجنيه')+'" oninput="updRem()" autofocus>';
@@ -183,6 +188,6 @@ function render(){
  document.getElementById('m').innerHTML=h;
  if(FS){['a','wl','n','d'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}
-if(store){loadCfg();load()}render();
+if(store){loadCfg();load()}checkHash();render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});var __cc=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(__cc)return;__cc=true;location.reload()})}
 </script></body></html>

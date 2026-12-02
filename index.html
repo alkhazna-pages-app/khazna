@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v27',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v28',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -52,7 +52,7 @@ function qSave(id){var x=QS.filter(function(y){return y.id===id})[0];if(!x)retur
 function toggleHide(){HIDE=!HIDE;if(store)store.setItem(HK,HIDE?'1':'0');render()}
 function forceUpdate(){try{if(store)store.setItem('alkhazna.lastForce',String(Date.now()))}catch(e){}
  var p=('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):Promise.resolve();
- p.then(function(){return('caches' in window)?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(function(){location.reload()}).catch(function(){location.reload()})}
+ p.then(function(){return('caches' in window)?caches.keys():[]}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(function(){location.replace(location.pathname+'?nc='+Date.now()+location.hash)}).catch(function(){location.reload()})}
 function verCheck(){var lf=0;try{lf=Number(store&&store.getItem('alkhazna.lastForce')||0)}catch(e){}
  if(Date.now()-lf<300000)return;
  fetch('sw.js?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/alkhazna-v\d+/);if(m&&m[0]!==APPV)forceUpdate()}).catch(function(){})}

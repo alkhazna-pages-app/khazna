@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v73',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v74',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -80,7 +80,8 @@ var CFGKEY='alkhazna.cfg.v1';
 var DEF={in:['إيراد','أخرى'],out:['مصروف','أخرى'],wallets:[{n:'كاش',o:null}]};
 var CFG=DEF,CATS,W,OPEN={};
 function loadCfg(){var c=null;try{c=JSON.parse(store.getItem(CFGKEY))}catch(e){}
- if(c&&c.in&&c.out&&c.wallets)CFG=c;else CFG=DEF;applyCfg()}
+ if(c&&c.in&&c.out&&c.wallets)CFG=c;else CFG=DEF;applyCfg();seedCfg()}
+function seedCfg(){if(CFG.seed74)return;var add=function(l,a){a.forEach(function(v){if(l.map(normS).indexOf(normS(v))<0)l.push(v)})};add(CFG.nofrom,['فطار','غدا','عشا','ميه']);add(CFG.credit,['أحمد فتحي']);add(CFG.people,['أحمد فتحي']);var sb={'سجاير':['مارلبورو','ال ام (LM)','بوكس','وينستون','ميريت'],'قهوة':['اسبريسو','محوج','سادة']};Object.keys(sb).forEach(function(k){var kk=subKey(k);if(kk===null){CFG.subs[k]=[];kk=k}add(CFG.subs[kk],sb[k])});CFG.seed74=1;if(store)try{store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}applyCfg()}
 function applyCfg(){if(!CFG.subs||typeof CFG.subs!=='object'||Array.isArray(CFG.subs))CFG.subs={};if(!Array.isArray(CFG.people))CFG.people=[];if(!Array.isArray(CFG.credit))CFG.credit=[];if(!Array.isArray(CFG.carIn))CFG.carIn=[];if(!Array.isArray(CFG.carOut))CFG.carOut=[];if(!Array.isArray(CFG.daily))CFG.daily=[];if(!Array.isArray(CFG.nofrom))CFG.nofrom=[];CARIN=CFG.carIn;PIN=typeof CFG.pin==='string'?CFG.pin:'';CAROUT=CFG.carOut;DAILY=CFG.daily;NOFROM=CFG.nofrom;CATS={in:CFG.in,out:CFG.out,owe:['أخرى'],lent:['أخرى']};
  W=CFG.wallets.map(function(w){return w.n});OPEN={};CFG.wallets.forEach(function(w){OPEN[w.n]=(w.o===null||w.o===undefined||w.o==='')?null:Number(w.o)})}
 applyCfg();

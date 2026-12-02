@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v82',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v83',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -492,6 +492,7 @@ if(cur===5){
   h+='<div class="card"><h3>الدائنين (عليّ لهم)</h3>'+(owK.length?owT.html:'<div style="color:#888">مفيش دائنين لسه.</div>')+adForm('owe')+'</div>';
   if(QS.length)h+='<div class="card"><h3>الاقساط</h3>'+qT.html+'<small>القسط الشهري وعدد الشهور في الالتزامات.</small></div>';
   h+='<div class="card"><h3>المدينين (ليّ عندهم)</h3>'+(lnK.length?lnT.html:'<div style="color:#888">مفيش مدينين لسه.</div>')+adForm('lent')+'</div>';
+  (function(){var a={},b={},nm={};D.forEach(function(x){if((x.type!=='owe'&&x.type!=='lent')||x.paid)return;var r=debtRem(x);if(!(r>0))return;var n=normS(x.who||x.cat);if(!n)return;nm[n]=nm[n]||(x.who||x.cat);(x.type==='owe'?a:b)[n]=((x.type==='owe'?a:b)[n]||0)+r});var both=Object.keys(a).filter(function(n){return b[n]>0});if(both.length)h+='<div class="card"><h3>صافي بينكم</h3>'+both.map(function(n){var d=a[n]-b[n];return '<div class="row"><span><b>'+esc(nm[n])+'</b><br><small>عليك '+fmt(a[n])+' - ليك '+fmt(b[n])+'</small></span><b class="'+(d>0?'out':'in')+'">'+(d>0?'صافي بينكم: عليك '+fmt(d):d<0?'صافي بينكم: ليك '+fmt(-d):'متعادلين')+'</b></div>'}).join('')+'<small>للعلم بس، الأرقام الأصلية والقيود زي ما هي ومفيش حاجة اتدمجت.</small></div>'})();
  }
  if(cur===7){
   h+='<div class="card"><button class="sm" onclick="tab(2)">رجوع للملخص</button></div>';

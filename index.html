@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v50',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v51',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -95,10 +95,11 @@ function fmtT(n){return fmt(n).replace(' جنيه','')}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function fmt(n){if(HIDE)return '••••';return Number(n).toLocaleString('ar-EG',{maximumFractionDigits:2})+' جنيه'}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function effFrom(x){if(x.from)return x.from;if(x.froms||x.type!=='out'||x.ajal||NOFROM.indexOf(x.cat)>=0||normS(x.cat).indexOf('سداد: ')===0)return '';return CAROUT.indexOf(x.cat)>=0?(CARIN[0]||''):persIn()}
+function inL(l,c){var n=normS(c);return l.some(function(z){return normS(z)===n})}
+function effFrom(x){if(x.from&&CATS.in.indexOf(x.from)>=0)return x.from;if(x.froms||x.type!=='out'||x.ajal||inL(NOFROM,x.cat)||normS(x.cat).indexOf('سداد: ')===0)return '';return inL(CAROUT,x.cat)?(CARIN[0]||''):persIn()}
 function setPin(i){CFG.pin=CATS.in[i];if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();msg='';render()}
 function defBanner(){var h='',sd=srcDef(),ks=Object.keys(sd);
- var pinOk=PIN&&CATS.in.indexOf(PIN)>=0,np=CATS.in.filter(function(c){return CARIN.indexOf(c)<0});
+ var pinOk=!!persIn(),np=CATS.in.filter(function(c){return CARIN.indexOf(c)<0});
  if(!pinOk&&np.length>1&&D.some(function(x){return x.type==='out'&&!x.from&&!x.froms&&!x.ajal&&NOFROM.indexOf(x.cat)<0&&CAROUT.indexOf(x.cat)<0&&normS(x.cat).indexOf('سداد: ')!==0}))h+='<div class="card" style="border-color:#b3261e"><h3>المصاريف العادية بتتخصم من أنهي إيراد؟</h3><small>اختار مرة واحدة، وبعدها العجز بيتحسب لوحده.</small><div>'+np.map(function(c){return '<button class="sm" onclick="setPin('+CATS.in.indexOf(c)+')">'+esc(c)+'</button>'}).join('')+'</div></div>';
  if(ks.length)h+='<div class="card" style="border-color:#b3261e;background:#fdf1ef"><h3 style="color:#b3261e">عليك عجز</h3>'+ks.map(function(c){return '<div class="row"><span>'+esc(c)+'</span><span class="debt" style="font-weight:700">'+fmt(sd[c])+'</span></div>'}).join('')+'<small>بيتخصم لوحده من الإيراد الجاي للبند ده. التفاصيل في الدائنين.</small></div>';
  return h}
@@ -187,7 +188,7 @@ function add(){var a=parseFloat(g('a'));
  var lk=linkDebt(e);
  D.push(e);
  save();msg=lk||('اتسجل: '+T[type]+' '+fmt(a));render()}
-function persIn(){if(PIN&&CATS.in.indexOf(PIN)>=0)return PIN;var p=CATS.in.filter(function(c){return CARIN.indexOf(c)<0});return p.length===1?p[0]:''}
+function persIn(){if(PIN&&CATS.in.indexOf(PIN)>=0)return PIN;var p=CATS.in.filter(function(c){return CARIN.indexOf(c)<0});if(p.length===1)return p[0];var u=p.filter(function(c){return D.some(function(x){return x.type==='in'&&x.cat===c})});return u.length===1?u[0]:''}
 function qwal(){return (CFG.qwallet&&W.indexOf(CFG.qwallet)>=0)?CFG.qwallet:(W.indexOf('كاش')>=0?'كاش':W[0])}
 function setQW(v){CFG.qwallet=v;if(store)store.setItem(CFGKEY,JSON.stringify(CFG));msg='اتحفظت';render()}
 function normS(s){return (s||'').trim()}
@@ -398,7 +399,9 @@ if(cur===5){
   h+='<div class="card"><button class="sm" onclick="tab(2)">رجوع للملخص</button></div>';
   var tx=function(c){return CARIN.indexOf(c)>=0},ps=function(c){return CARIN.indexOf(c)<0&&CATS.in.indexOf(c)>=0};
   if(CARIN.length)h+=stmt('التاكسي',tx);
-  h+=stmt(PIN&&CATS.in.indexOf(PIN)>=0?PIN:'باقي الإيرادات',PIN&&CATS.in.indexOf(PIN)>=0?function(c){return c===PIN}:ps);
+  var pi=persIn();h+=stmt(pi||'باقي الإيرادات',pi?function(c){return c===pi}:ps);
+  var un=D.filter(function(x){return x.type==='out'&&!x.ajal&&!x.froms&&!inL(NOFROM,x.cat)&&normS(x.cat).indexOf('سداد: ')!==0&&!effFrom(x)}),unT=un.reduce(function(a2,x){return a2+x.amount},0);
+  if(un.length)h+='<div class="card" style="border-color:#b3261e"><b>'+un.length+' مصروف ('+fmt(unT)+') مش مربوط بإيراد</b><small style="display:block">اختار من الكارت الأحمر في السجل أنهي إيراد بيتخصم منه المصاريف العادية.</small></div>';
   h+='<small style="display:block;padding:0 12px">من أول ما بدأت. مصاريف اليوم (اللي لوحدها) مش داخلة هنا.</small>';
  }
  if(cur===3){

@@ -1,4 +1,4 @@
-const V='alkhazna-v79';
+const V='alkhazna-v80';
 const OCRC='alkhazna-ocr';
 const OCRH=['cdn.jsdelivr.net','tessdata.projectnaptha.com','unpkg.com'];
 const FILES=['./','./index.html','./manifest.webmanifest'];
@@ -12,5 +12,6 @@ self.addEventListener('fetch',e=>{
   e.respondWith(caches.open(OCRC).then(c=>c.match(e.request).then(r=>r||fetch(e.request).then(fr=>{if(fr&&(fr.ok||fr.type==='opaque'))c.put(e.request,fr.clone());return fr}))));
   return;
  }
+ if(e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/')){e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{if(r&&r.ok){const cp=r.clone();caches.open(V).then(c=>c.put('./index.html',cp))}return r}).catch(()=>caches.match('./index.html')));return}
  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).catch(()=>caches.match('./index.html'))));
 });

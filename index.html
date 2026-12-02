@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v48',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v49',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -102,6 +102,13 @@ function defBanner(){var h='',sd=srcDef(),ks=Object.keys(sd);
  if(!pinOk&&np.length>1&&D.some(function(x){return x.type==='out'&&!x.from&&!x.froms&&!x.ajal&&NOFROM.indexOf(x.cat)<0&&CAROUT.indexOf(x.cat)<0&&normS(x.cat).indexOf('سداد: ')!==0}))h+='<div class="card" style="border-color:#b3261e"><h3>المصاريف العادية بتتخصم من أنهي إيراد؟</h3><small>اختار مرة واحدة، وبعدها العجز بيتحسب لوحده.</small><div>'+np.map(function(c){return '<button class="sm" onclick="setPin('+CATS.in.indexOf(c)+')">'+esc(c)+'</button>'}).join('')+'</div></div>';
  if(ks.length)h+='<div class="card" style="border-color:#b3261e;background:#fdf1ef"><h3 style="color:#b3261e">عليك عجز</h3>'+ks.map(function(c){return '<div class="row"><span>'+esc(c)+'</span><span class="debt" style="font-weight:700">'+fmt(sd[c])+'</span></div>'}).join('')+'<small>بيتخصم لوحده من الإيراد الجاي للبند ده. التفاصيل في الدائنين.</small></div>';
  return h}
+function stmt(title,inGrp){var td='style="padding:8px 4px;border-bottom:1px solid #e6e6e6;vertical-align:top"',th='style="padding:6px 4px;text-align:start"';var ins=[],outs=[],ti=0,to=0;
+ D.forEach(function(x){if(x.type==='in'&&inGrp(x.cat)){ins.push({d:x.date,n:x.cat+(x.note?' - '+x.note:''),a:x.amount,id:x.id});ti+=x.amount}
+  else if(x.type==='out'&&!x.ajal&&NOFROM.indexOf(x.cat)<0){var parts=x.froms?x.froms.map(function(f){return {c:f.c,a:f.a}}):[{c:effFrom(x),a:x.amount}];parts.forEach(function(p){if(p.c&&inGrp(p.c)){outs.push({d:x.date,n:x.cat+(x.note?' - '+x.note:''),a:p.a,id:x.id});to+=p.a}})}});
+ var srt=function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id};ins.sort(srt);outs.sort(srt);
+ var tbl=function(t,l,tot,cl){return '<h4 style="margin:10px 0 4px">'+t+'</h4>'+(l.length?'<table style="width:100%;border-collapse:collapse"><tr><th '+th+'>التاريخ</th><th '+th+'>البند</th><th '+th+'>المبلغ</th></tr>'+l.map(function(r){return '<tr><td '+td+'>'+r.d.slice(5)+'</td><td '+td+'>'+esc(r.n)+'</td><td '+td+' class="'+cl+'">'+fmtT(r.a)+'</td></tr>'}).join('')+'<tr style="font-weight:700"><td '+td+' colspan="2">الإجمالي</td><td '+td+'>'+fmtT(tot)+'</td></tr></table>':'<div style="color:#888">مفيش</div>')};
+ var df=ti-to;
+ return '<div class="card"><h3>'+esc(title)+'</h3>'+tbl('اللي دخل',ins,ti,'in')+tbl('اللي طلع',outs,to,'out')+'<div class="big" style="margin-top:10px">'+(df<0?'عجز (دين عليّ): <span class="debt">'+fmt(-df)+'</span>':'الفرق: <span class="in">'+fmt(df)+'</span>')+'</div></div>'}
 function srcDef(){var b={};D.forEach(function(x){if(x.type==='in')b[x.cat]=(b[x.cat]||0)+x.amount;else if(x.type==='out'&&!x.ajal&&NOFROM.indexOf(x.cat)<0){if(x.froms)x.froms.forEach(function(f){b[f.c]=(b[f.c]||0)-f.a});else{var ef=effFrom(x);if(ef)b[ef]=(b[ef]||0)-x.amount}}});var r={};Object.keys(b).forEach(function(c){if(b[c]<0&&CATS.in.indexOf(c)>=0)r[c]=-b[c]});return r}
 function srcTbl(){var b={},o=[];var ad=function(c,i,x){if(!b[c]){b[c]=[0,0];o.push(c)}b[c][i]+=x};CATS.in.forEach(function(c){ad(c,0,0)});D.forEach(function(x){if(x.type==='in')ad(x.cat,0,x.amount);else if(x.type==='out'&&!x.ajal&&NOFROM.indexOf(x.cat)<0){if(x.froms)x.froms.forEach(function(f){ad(f.c,1,f.a)});else{var ef=effFrom(x);if(ef)ad(ef,1,x.amount)}}});var td='style="padding:9px 4px;border-bottom:1px solid #e6e6e6"',th='style="padding:6px 4px;text-align:start"';var tI=0,tO=0;var rows=o.filter(function(c){return b[c][0]||b[c][1]}).map(function(c){tI+=b[c][0];tO+=b[c][1];var d=b[c][0]-b[c][1];return '<tr><td '+td+'><b>'+esc(c)+'</b></td><td '+td+'>'+fmtT(b[c][0])+'</td><td '+td+'>'+fmtT(b[c][1])+'</td><td '+td+' class="'+(d<0?'debt':'in')+'" style="font-weight:700">'+(d<0?'دين '+fmtT(-d):fmtT(d))+'</td></tr>'}).join('');if(!rows)return '';return '<div class="card"><h3>دخل وصرف كل بند</h3><table style="width:100%;border-collapse:collapse"><tr><th '+th+'>البند</th><th '+th+'>دخل</th><th '+th+'>صرف</th><th '+th+'>الفرق</th></tr>'+rows+'<tr style="font-weight:700"><td '+td+'>الإجمالي</td><td '+td+'>'+fmtT(tI)+'</td><td '+td+'>'+fmtT(tO)+'</td><td '+td+'>'+fmtT(tI-tO)+'</td></tr></table><small>من أول ما بدأت. لو الصرف أكتر من الدخل الفرق بيتسجل دين عليك وبيتخصم لوحده من الإيراد الجاي للبند ده. مصاريف اليوم مش داخلة هنا.</small></div>'}
 function tab(i){cur=i;msg="";render()}
@@ -304,6 +311,7 @@ function render(){
   h+='<input id="lq" placeholder="بحث" value="'+esc(LQ)+'" onchange="LQ=this.value;render()">';
   var tin=0,tout=0,tsa=0;L.forEach(function(x){if(x.type==='in')tin+=x.amount;else if(x.type==='out'&&!x.ajal){if(NOFROM.indexOf(x.cat)>=0)tsa+=x.amount;else tout+=x.amount}});
   h+='<div class="card" style="display:flex;justify-content:space-around;text-align:center;flex-wrap:wrap;gap:8px"><div>دخل<br><b class="in">'+fmt(tin)+'</b></div><div>طلع<br><b class="out">'+fmt(tout)+'</b></div><div>الصافي<br><b>'+fmt(tin-tout)+'</b></div>'+(tsa>0?'<div>مصاريف اليوم<br><b class="out">'+fmt(tsa)+'</b></div>':'')+(function(){var d=srcDef(),t=0;Object.keys(d).forEach(function(k){t+=d[k]});return t>0?'<div onclick="tab(5)" style="cursor:pointer">عجز عليّ<br><b class="debt">'+fmt(t)+'</b></div>':''})()+'</div>';
+  h+='<button class="save" onclick="tab(7)">كشف التاكسي والباقي</button>';
   var tdL='style="padding:8px 4px;vertical-align:top"',lastD='';
   h+='<div class="card" style="padding:6px">'+(L.length?'':'مفيش حاجة هنا')+(L.length?'<table style="width:100%;border-collapse:collapse"><tr><th style="padding:6px 4px;text-align:start">البند</th><th style="padding:6px 4px;text-align:start">المبلغ (جنيه)</th><th style="padding:6px 4px;text-align:start">المحفظة</th></tr>':'')+L.map(function(x){
    var c=x.type==='in'?'in':x.type==='out'?'out':'debt',isM=x.type==='in'||x.type==='out';
@@ -314,7 +322,7 @@ function render(){
    dt=dt.replace(/ - +- /g,' - ').replace(/ - <\/small>/,'</small>').replace('<small> - ','<small>');
    return dh+'<tr><td '+tdL+'><b>'+T[x.type]+'</b> - '+esc(x.cat)+(x.who?' - '+esc(x.who):'')+'<br>'+dt+'</td><td '+tdL+'><span class="'+c+'" style="font-weight:700">'+fmtT(isD?(isP?x.amount:rrem):x.amount)+'</span></td><td '+tdL+'>'+wl+'</td></tr><tr><td colspan="3" style="padding:0 4px 8px;border-bottom:1px solid #e6e6e6">'+(isD?((!isP?'<button class="sm" onclick="dpForm('+x.id+',0)">سداد جزئي</button><button class="sm" onclick="dpForm('+x.id+',1)">سداد كلي</button>':'')+'<button class="sm" onclick="paid('+x.id+')">'+(isP?'رجّعه':'اتسدد')+'</button>'):'')+'<button class="sm" onclick="del('+x.id+')">مسح</button>'+(DPAY&&DPAY.id===x.id?'<div style="background:#faf7ef;border:1px solid #e5d9b8;border-radius:10px;padding:8px;margin:4px 0">'+(DPAY.f?'<div style="margin:4px 0"><b>سداد كامل: '+fmt(rrem)+'</b></div>':'<input id="pa" type="number" inputmode="decimal" placeholder="المبلغ" value="'+rrem+'">')+'<select id="pw">'+W.map(function(w){return '<option>'+esc(w)+'</option>'}).join('')+'</select><select id="pfr"><option value="">يتخصم من: تلقائي</option>'+CATS.in.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'<option value="-"'+(x.afrom?' selected':'')+'>مش متخصم من إيراد معين</option></select>'+(x.type==='owe'?msrcHtml('p'):'')+'<input id="pdt" type="date" value="'+today()+'"><button class="save" onclick="dpSave('+x.id+')">سجّل السداد</button><button class="sm" onclick="dpCancel()">إلغاء</button></div>':'')+'</td></tr>'}).join('')+(L.length?'</table>':'')+'</div>';
  }else if(cur===2){
-  h+='<button class="save" onclick="tab(6)">تقرير شهري</button>';
+  h+='<button class="save" onclick="tab(7)">كشف التاكسي والباقي</button><button class="save" onclick="tab(6)" style="margin-top:8px">تقرير شهري</button>';
   var td=today(),s=function(f){return D.filter(f).reduce(function(a,x){return a+x.amount},0)};
   var pl={day:'النهارده',week:'آخر ٧ أيام',month:'الشهر ده',all:'الكل'};
   h+='<div class="types" style="grid-template-columns:repeat(4,1fr)">'+['day','week','month','all'].map(function(k){return '<button class="'+(k===PER?'on':'')+'" style="padding:10px 2px;font-size:15px" onclick="setPer(\''+k+'\')">'+pl[k]+'</button>'}).join('')+'</div>';
@@ -380,6 +388,13 @@ if(cur===5){
   h+='<div class="card"><h3>الدائنين (عليّ لهم)</h3>'+(owK.length?owT.html:'<div style="color:#888">مفيش دائنين لسه.</div>')+adForm('owe')+'</div>';
   if(QS.length)h+='<div class="card"><h3>الاقساط</h3>'+qT.html+'<small>القسط الشهري وعدد الشهور في الالتزامات.</small></div>';
   h+='<div class="card"><h3>المدينين (ليّ عندهم)</h3>'+(lnK.length?lnT.html:'<div style="color:#888">مفيش مدينين لسه.</div>')+adForm('lent')+'</div>';
+ }
+ if(cur===7){
+  h+='<div class="card"><button class="sm" onclick="tab(2)">رجوع للملخص</button></div>';
+  var tx=function(c){return CARIN.indexOf(c)>=0},ps=function(c){return CARIN.indexOf(c)<0&&CATS.in.indexOf(c)>=0};
+  if(CARIN.length)h+=stmt('التاكسي',tx);
+  h+=stmt(PIN&&CATS.in.indexOf(PIN)>=0?PIN:'باقي الإيرادات',PIN&&CATS.in.indexOf(PIN)>=0?function(c){return c===PIN}:ps);
+  h+='<small style="display:block;padding:0 12px">من أول ما بدأت. مصاريف اليوم (اللي لوحدها) مش داخلة هنا.</small>';
  }
  if(cur===3){
   var td2=today(),U=OB.filter(function(x){return !x.paid}).sort(function(a,b){return a.date<b.date?-1:1}),Pd=OB.filter(function(x){return x.paid});

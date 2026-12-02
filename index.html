@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v30',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v31',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -86,7 +86,7 @@ function tab(i){cur=i;msg="";render()}
 function setType(t){type=t;msg='';SPLIT=false;SL=[];render()}
 function g(id){var e=document.getElementById(id);return e?e.value:''}
 function keepForm(){FS={a:g('a'),wl:g('wl'),n:g('n'),d:g('d'),fr:g('fr')}}
-function walBal(w){var set=OPEN[w]!==null&&OPEN[w]!==undefined;return D.reduce(function(s,x){if(x.ajal)return s;if(x.type==='xfer')return s-(x.wallet===w?x.amount:0)+(x.wto===w?x.amount:0);var xw=x.wallet||W[0];if(x.type==='out'&&NOFROM.indexOf(x.cat)>=0)return s;return xw!==w?s:x.type==='in'?s+x.amount:x.type==='out'?s-x.amount:s},set?OPEN[w]:0)}
+function walBal(w){var set=OPEN[w]!==null&&OPEN[w]!==undefined;return D.reduce(function(s,x){if(x.ajal)return s;if(x.type==='xfer')return s-(x.wallet===w?x.amount:0)+(x.wto===w?x.amount:0);if(x.type==='owe'||x.type==='lent'){if(!x.wallet||x.wallet!==w)return s;return x.type==='owe'?s+x.amount:s-x.amount}var xw=x.wallet||W[0];if(x.type==='out'&&NOFROM.indexOf(x.cat)>=0)return s;return xw!==w?s:x.type==='in'?s+x.amount:x.type==='out'?s-x.amount:s},set?OPEN[w]:0)}
 function totalBal(){return W.reduce(function(a,w){return a+walBal(w)},0)}
 function toggleSplit(){keepForm();SPLIT=!SPLIT;if(SPLIT&&!SL.length)SL=[{a:'',c:CATS[type][0],w:W[0]},{a:'',c:CATS[type][0],w:W[0]}];msg='';render()}
 function slSet(i,k,v){SL[i][k]=v;updRem()}
@@ -257,6 +257,7 @@ function render(){
   if(type==='out'&&!SPLIT)h+='<small style="display:block;text-align:right;color:#555">يتخصم من (الافتراضي حسب البند)</small><select id="fr"><option value="">تلقائي حسب البند</option>'+CATS.in.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'<option value="-">مش متخصم من إيراد معين</option></select>';
   if(type==='out'&&!SPLIT){var crNames=[];openDebts('owe').forEach(function(x){var w=normS(x.who||x.cat);if(w&&crNames.indexOf(w)<0)crNames.push(w)});
    h+='<select id="aj" onchange="var j=this.value;document.getElementById(\'ajn\').style.display=(j===\'+\')?\'block\':\'none\';document.getElementById(\'wl\').style.display=(j===\'\')?\'block\':\'none\'"><option value="">فوري - يتخصم من المحفظة</option>'+crNames.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'<option value="+">دائن جديد...</option></select><input id="ajn" placeholder="اسم الدائن الجديد" style="display:none">'}
+  if(type==='owe'||type==='lent'){var dq=qwal();h+='<small>'+(type==='owe'?'الفلوس دخلت أنهي محفظة؟ (بتزيد فيها وتتسجل دين عليك، مش دخل)':'الفلوس خرجت من أنهي محفظة؟ (بتنقص منها وتتسجل دين ليك، مش مصروف)')+'</small><select id="wl"><option value="">من غير محفظة</option>'+W.map(function(c){return '<option'+(c===dq?' selected':'')+'>'+c+'</option>'}).join('')+'</select>'}
   if(type==='owe'||type==='lent')h+='<input id="w" placeholder="'+(type==='owe'?'لمين؟':'مين واخد منك؟')+'">';
   h+='<input id="n" placeholder="ملاحظة (اختياري)"><input id="d" type="date" value="'+today()+'">';
   if(canSplit)h+='<button class="sm" onclick="toggleSplit()">'+(SPLIT?'إلغاء التقسيم':'قسّم المبلغ على أكتر من بند')+'</button>';

@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v43',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v44',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -95,6 +95,7 @@ function fmtT(n){return fmt(n).replace(' جنيه','')}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function fmt(n){if(HIDE)return '••••';return Number(n).toLocaleString('ar-EG',{maximumFractionDigits:2})+' جنيه'}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function srcDef(){var b={};D.forEach(function(x){if(x.type==='in')b[x.cat]=(b[x.cat]||0)+x.amount;else if(x.type==='out'&&!x.ajal&&NOFROM.indexOf(x.cat)<0){if(x.froms)x.froms.forEach(function(f){b[f.c]=(b[f.c]||0)-f.a});else if(x.from)b[x.from]=(b[x.from]||0)-x.amount}});var r={};Object.keys(b).forEach(function(c){if(b[c]<0&&CATS.in.indexOf(c)>=0)r[c]=-b[c]});return r}
 function tab(i){cur=i;msg="";render()}
 function setType(t){type=t;msg='';SPLIT=false;SL=[];render()}
 function g(id){var e=document.getElementById(id);return e?e.value:''}
@@ -323,7 +324,7 @@ function render(){
   h+='<div class="card"><h3>الالتزامات القادمة</h3><div>'+up.length+' التزام مفتوح'+(od.length?' - <span class="out">'+od.length+' متأخر</span>':'')+'</div><div>الإجمالي: <span class="debt">'+fmt(up.reduce(function(a,x){return a+x.amount},0))+'</span></div></div>';
   h+='<div class="card"><h3>المحافظ</h3>'+W.map(function(w){var set=OPEN[w]!==null&&OPEN[w]!==undefined;var b=walBal(w);return '<div class="row"><span>'+(set?'رصيد ':'حركة ')+esc(w)+'</span><span class="'+(b<0?'out':'in')+'">'+fmt(b)+'</span></div>'}).join('')+'<small>"رصيد" = الرصيد الافتتاحي + الحركة. "حركة" = الإدخال بس، مش رصيد حقيقي (ضيف رصيد افتتاحي من الإعدادات). الديون مش داخلة.</small></div>';
   var rsum=function(t){return D.filter(function(x){return x.type===t&&!x.paid}).reduce(function(a,x){var pd2=(x.pays||[]).reduce(function(s2,p){return s2+p.amount},0);return a+Math.max(x.amount-pd2,0)},0)};
-  var qRemTot=QS.reduce(function(a,x){return a+qRem(x)},0),oweT=rsum('owe')+qRemTot,lentT=rsum('lent');
+  var qRemTot=QS.reduce(function(a,x){return a+qRem(x)},0),oweT=rsum('owe')+qRemTot+Object.keys(srcDef()).reduce(function(a2,c){return a2+srcDef()[c]},0),lentT=rsum('lent');
   h+='<div class="card"><h3>عليّ كام وليّ كام</h3><div>عليّ: <span class="debt">'+fmt(oweT)+'</span>'+(qRemTot>0?'<small> منها اقساط باقية: '+fmt(qRemTot)+'</small>':'')+'</div><div>ليّ: <span class="debt">'+fmt(lentT)+'</span></div><div class="big">'+(oweT>=lentT?'صافي عليك: '+fmt(oweT-lentT):'صافي ليك: '+fmt(lentT-oweT))+'</div><button class="save" onclick="tab(5)">قايمة الدائنين</button></div>';
   }
  if(cur===6){
@@ -363,7 +364,9 @@ if(cur===5){
   var owK=dpo.filter(function(k){return dpg[k].dir==='owe'}).sort(byRem),lnK=dpo.filter(function(k){return dpg[k].dir==='lent'}).sort(byRem);
   var owT=tabRows(owK.map(mk2)),lnT=tabRows(lnK.map(mk2));
   var qT=tabRows(QS.map(function(x){return {who:x.name,kind:'قسط',total:x.total,pd:qPaid(x),pays:x.pays||[],btn:qRem(x)>0?'<div><button class="sm" onclick="tab(3)">سدّد من الالتزامات</button></div>':''}}));
-  h+='<div class="card"><h3>قايمة الدائنين</h3><div>اللي عليّ: <span class="debt">'+fmt(owT.rem+qT.rem)+'</span></div><small>دائنين '+fmt(owT.rem)+(QS.length?' + اقساط '+fmt(qT.rem):'')+(lnK.length?' | ليّ عند ناس: '+fmt(lnT.rem):'')+'</small></div>';
+  var sdf=srcDef(),sdk=Object.keys(sdf),sdT=sdk.reduce(function(a2,c){return a2+sdf[c]},0);
+  h+='<div class="card"><h3>قايمة الدائنين</h3><div>اللي عليّ: <span class="debt">'+fmt(owT.rem+qT.rem+sdT)+'</span></div><small>دائنين '+fmt(owT.rem)+(QS.length?' + اقساط '+fmt(qT.rem):'')+(lnK.length?' | ليّ عند ناس: '+fmt(lnT.rem):'')+'</small></div>';
+  if(sdk.length)h+='<div class="card"><h3>عجز بنود الإيراد</h3><table style="width:100%;border-collapse:collapse"><tr><th '+thC+'>البند</th><th '+thC+'>الدين</th></tr>'+sdk.map(function(c){return '<tr><td '+tdC+'><b>'+esc(c)+'</b></td><td '+tdC+' class="debt" style="font-weight:700">'+fmtT(sdf[c])+'</td></tr>'}).join('')+'<tr style="font-weight:700"><td '+tdC+'>الإجمالي</td><td '+tdC+'>'+fmtT(sdT)+'</td></tr></table><small>المصاريف اللي اتخصمت من البند أكتر من إيراده. بتتسجل دين لوحدها وبتتخصم أوتوماتيك من الإيراد الجاي للبند ده، ومفيش حاجة بتتعد مرتين.</small></div>';
   h+='<div class="card"><h3>الدائنين (عليّ لهم)</h3>'+(owK.length?owT.html:'<div style="color:#888">مفيش دائنين لسه.</div>')+adForm('owe')+'</div>';
   if(QS.length)h+='<div class="card"><h3>الاقساط</h3>'+qT.html+'<small>القسط الشهري وعدد الشهور في الالتزامات.</small></div>';
   h+='<div class="card"><h3>المدينين (ليّ عندهم)</h3>'+(lnK.length?lnT.html:'<div style="color:#888">مفيش مدينين لسه.</div>')+adForm('lent')+'</div>';

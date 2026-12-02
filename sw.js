@@ -1,4 +1,4 @@
-const V='alkhazna-v52';
+const V='alkhazna-v54';
 const OCRC='alkhazna-ocr';
 const OCRH=['cdn.jsdelivr.net','tessdata.projectnaptha.com','unpkg.com'];
 const FILES=['./','./index.html','./manifest.webmanifest'];

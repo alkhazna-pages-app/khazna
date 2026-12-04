@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v104',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v105',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -316,6 +316,8 @@ function migr89(){if(CFG.seed89)return;CFG.seed89=1;var O='ميه',N='مياه �
  if(CFG.subs&&typeof CFG.subs==='object'){Object.keys(CFG.subs).forEach(function(k){if(normS(k)===O){if(!CFG.subs[N])CFG.subs[N]=CFG.subs[k];delete CFG.subs[k];ch++}})}
  D.forEach(function(x){if(typeof x.cat==='string'&&normS(x.cat)===O&&x.type==='out'){x.cat=N;ch++}});
  if(store)try{store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}if(ch){save();applyCfg()}}
+function migr105(){if(CFG.seed105)return;CFG.seed105=1;var ch=0;if(!Array.isArray(CFG.out))CFG.out=[];if(CFG.out.map(nk).indexOf(nk('مغسلة'))<0){CFG.out.push('مغسلة');ch++}
+ if(store)try{store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}if(ch)applyCfg()}
 var QFIX=['فطار','غدا','عشا','مياه معدنية','شاي','قهوة','سجاير','أكل وشرب'];
 function migr90(){if(CFG.seed90)return;CFG.seed90=1;var ch=0;['out','nofrom'].forEach(function(l){if(!Array.isArray(CFG[l]))CFG[l]=[];QFIX.forEach(function(c){if(l==='nofrom'&&c==='أكل وشرب')return;if(CFG[l].map(nk).indexOf(nk(c))<0){CFG[l].push(c);ch++}})});
  if(store)try{store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}if(ch)applyCfg()}
@@ -595,7 +597,7 @@ if(cur===5){
  document.getElementById('m').innerHTML=h+edHtml();
  if(FS){['a','wl','n','d','fr'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}
-if(store){loadCfg();trLoad();load();migr77();migr83();migr85();migr89();migr90();healWallets();linkPass()}checkHash();render();try{verCheck()}catch(e){}
+if(store){loadCfg();trLoad();load();migr77();migr83();migr85();migr89();migr90();migr105();healWallets();linkPass()}checkHash();render();try{verCheck()}catch(e){}
 try{window.addEventListener('hashchange',function(){checkHash();render()})}catch(e){}
 try{document.getElementById('vl').textContent=APPV.replace('alkhazna-','')}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){try{verCheck()}catch(e){}}});

@@ -9,7 +9,7 @@
 header{background:#1f6f4a;color:#fff;padding:14px 16px;font-size:22px;font-weight:700}
 main{padding:12px;max-width:560px;margin:auto;padding-bottom:84px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ccc}
-nav button{flex:1;padding:16px 2px;border:0;background:none;font-size:15px;font-family:inherit}
+nav button{flex:1;padding:16px 1px;border:0;background:none;font-size:13px;font-family:inherit;white-space:nowrap}
 nav button.on{color:#1f6f4a;font-weight:700;border-top:3px solid #1f6f4a}
 .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
 .types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
@@ -25,9 +25,9 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 </style></head><body>
 <header style="display:flex;justify-content:space-between;align-items:center">الخزنة <small id="vl" style="font-size:12px;opacity:.8;margin-inline-start:6px"></small><button id="eye" onclick="toggleHide()" style="background:none;border:0;color:#fff;font-size:15px;font-family:inherit"></button></header>
 <main id="m"></main>
-<nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button></nav>
+<nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button><button id="t6" onclick="tab(8)">الجداول</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v105',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v106',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -423,8 +423,84 @@ function applyAdd(){if(!pendA)return;var add=function(lst,arr){arr.forEach(funct
 function cancelAdd(){pendA=null;try{history.replaceState(null,'',location.pathname)}catch(e){}render()}
 function saveNF(){CFG.nofrom=CATS.out.filter(function(c,i2){var e=document.getElementById('nf'+i2);return e&&e.checked});if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();msg='اتحفظت';render()}
 function saveCar(){CFG.carIn=CATS.in.filter(function(c,i){var e=document.getElementById('cari'+i);return e&&e.checked});CFG.carOut=CATS.out.filter(function(c,i){var e=document.getElementById('caro'+i);return e&&e.checked});if(store)store.setItem(CFGKEY,JSON.stringify(CFG));applyCfg();msg='اتحفظت بنود التاكسي';render()}
+function uAr(v){return Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:0})}
+function tblSec(title,note,rows,extra,opts){
+ var th='style="padding:6px;text-align:start;background:#f0ede6;font-size:12px;white-space:nowrap"';
+ var td='style="padding:7px 6px;border-bottom:1px solid #e6e6e6;white-space:nowrap;font-size:13px;vertical-align:top"';
+ var tb='style="padding:7px 6px;border-bottom:1px solid #e6e6e6;white-space:nowrap;font-size:13px;font-weight:700"';
+ var H=['الاسم / الجهة','الإجمالي','المدفوع','المتبقي','عدد الأقساط','قيمة القسط','تاريخ البداية','القسط الجاي','ملاحظات'];
+ var T={t:0,p:0,r:0};
+ var body=rows.map(function(x){T.t+=x.t||0;T.p+=x.p||0;T.r+=x.r||0;
+  return '<tr><td '+td+'><b>'+esc(x.n||'—')+'</b>'+(x.s?'<br><small>'+esc(x.s)+'</small>':'')+'</td>'+
+   '<td '+td+'>'+fmtT(x.t)+'</td><td '+td+'>'+fmtT(x.p)+'</td><td '+tb+(x.r>0?' class="debt"':' class="in"')+'>'+fmtT(x.r)+'</td>'+
+   '<td '+td+'>'+(x.c?uAr(x.c):'—')+'</td><td '+td+'>'+(x.v?fmtT(x.v):'—')+'</td><td '+td+'>'+(x.d1||'—')+'</td><td '+td+'>'+(x.d2||'—')+'</td><td '+td+'>'+(x.m||'—')+'</td></tr>'}).join('');
+ return '<div class="card" style="padding:8px"><h3>'+title+'</h3><small>'+note+'</small><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><thead><tr>'+H.map(function(t){return '<th '+th+'>'+t+'</th>'}).join('')+'</tr></thead><tbody>'+(rows.length?body:'<tr><td '+td+' colspan="9">مفيش حاجة هنا</td></tr>')+'<tr style="background:#f7f5f0"><td '+tb+'>الإجمالي</td><td '+tb+'>'+fmtT(T.t)+'</td><td '+tb+'>'+fmtT(T.p)+'</td><td '+tb+'>'+fmtT(T.r)+'</td><td '+tb+' colspan="5">'+(extra||'')+'</td></tr></tbody></table></div>'+((opts&&opts.led)?rows.map(miniLedger).join(''):'')+'</div>'}
+function debtRows(dir){var g={},o=[];D.forEach(function(x){if(x.type!==dir)return;var k=normS(x.who||x.cat);if(!k)return;
+  if(!g[k]){g[k]={n:k,t:0,p:0,pc:0,d1:'',d2:'',m:''};o.push(k)}
+  var z=g[k],ps=x.pays||[];z.t+=x.amount;z.p+=x.paid?x.amount:ps.reduce(function(a,p){return a+p.amount},0);z.pc+=ps.length;
+  if(x.date&&(!z.d1||x.date<z.d1))z.d1=x.date;
+  if(x.due&&!x.paid&&(!z.d2||x.due<z.d2))z.d2=x.due;
+  if(x.note&&!z.m)z.m=x.note});
+ return o.map(function(k){var z=g[k];z.r=Math.max(z.t-z.p,0);z.c=z.pc;if(z.pc)z.m=(z.m?z.m+' - ':'')+uAr(z.pc)+' سداد';return z}).sort(function(a,b){return b.r-a.r})}
+function catRows(ty){var g={},o=[];D.forEach(function(x){if(x.type!==ty)return;if(normS(x.cat).indexOf('سداد: ')===0)return;var k=nk(x.cat);if(!k)return;
+  if(!g[k]){g[k]={n:x.cat,t:0,p:0,r:0,cc:0,d1:'',last:''};o.push(k)}
+  var z=g[k];z.t+=x.amount;z.p+=x.amount;z.cc++;if(x.date&&(!z.d1||x.date<z.d1))z.d1=x.date;if(x.date&&(!z.last||x.date>z.last))z.last=x.date});
+ return o.map(function(k){var z=g[k];z.m=uAr(z.cc)+' حركة، آخرها '+z.last;return z}).sort(function(a,b){return b.t-a.t})}
+function qsRows(){return QS.map(function(x){var nx=qNext(x),ps=x.pays||[];var f=ps.length?ps.map(function(p){return p.date}).sort()[0]:'';
+  return {n:x.name,s:'قسط',t:x.total,p:qPaid(x),r:qRem(x),c:x.months,v:x.monthly,d1:f,d2:nx?nx.date:'',m:(x.dom?'يوم '+uAr(x.dom):'')}})}
+function obRows(){return OB.map(function(x){return {n:x.name,s:x.dom?'كل شهر يوم '+uAr(x.dom):'التزام',t:x.amount,p:x.paid?x.amount:0,r:x.paid?0:x.amount,d2:x.date,m:x.paid?'اتسدد':'مستحق'}})}
+function walRows(){return W.map(function(w){var pd=0;D.forEach(function(x){if(x.ajal)return;if(x.type==='out'&&x.wallet===w)pd+=x.amount;if(x.type==='xfer'&&x.wallet===w)pd+=x.amount});var bal=walBal(w);
+  return {n:w,t:bal+pd,p:pd,r:bal,m:(OPEN[w]!==null&&OPEN[w]!==undefined)?('افتتاحي '+fmtT(OPEN[w])):'حركة بس'}})}
+function ldRowsFor(k,K){var out=[];
+ var add=function(d,txt,al,lah){out.push({d:d||'',txt:txt||'',al:al||0,lah:lah||0})};
+ if(k==='lent'||k==='owe'){
+  D.forEach(function(x){if(x.type!==k||normS(x.who||x.cat)!==K)return;
+   add(x.date,x.cat+(x.note?' - '+x.note:''),k==='lent'?x.amount:0,k==='owe'?x.amount:0);
+   (x.pays||[]).forEach(function(p){add(p.date,'سداد'+(p.wallet?' من '+p.wallet:''),k==='owe'?p.amount:0,k==='lent'?p.amount:0)})})
+ }else if(k==='cat'){
+  D.forEach(function(x){if(x.type!=='in'&&x.type!=='out')return;if(nk(x.cat)!==K)return;
+   add(x.date,x.cat+(x.note?' - '+x.note:'')+(x.wallet?' ('+x.wallet+')':''),x.type==='out'?x.amount:0,x.type==='in'?x.amount:0)})
+ }else if(k==='wal'){
+  D.forEach(function(x){if(x.wallet!==K&&x.wto!==K)return;
+   if(x.type==='xfer'){add(x.date,'تحويل '+(x.wallet===K?'خارج':'داخل'),x.wallet===K?x.amount:0,x.wto===K?x.amount:0);return}
+   if(x.type==='in')add(x.date,x.cat+(x.note?' - '+x.note:''),0,x.amount);
+   else if(x.type==='out')add(x.date,x.cat+(x.note?' - '+x.note:''),x.amount,0);
+   else if(x.type==='lent')add(x.date,'سلفة '+(x.who||x.cat),x.amount,0);
+   else if(x.type==='owe')add(x.date,'دين '+(x.who||x.cat),0,x.amount)})
+  var op=OPEN[K];if(op!==null&&op!==undefined)add('','رصيد افتتاحي',0,op)
+ }else if(k==='qs'){
+  QS.forEach(function(q){if(q.name!==K)return;(q.pays||[]).forEach(function(p){add(p.date,'قسط'+(p.wallet?' من '+p.wallet:''),p.amount,0)})})
+ }else if(k==='ob'){
+  OB.forEach(function(o){if(o.name!==K)return;add(o.date,'التزام'+(o.paid?' - اتسدد':''),o.amount,0)})}
+ out.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});return out}
+function miniLedger(x){var rows=ldRowsFor(x.k,x.key);if(!rows.length)return '';var al=0,lah=0,run=0;var debt=(x.k==='lent'||x.k==='owe');
+ var td='style="padding:6px 5px;border-bottom:1px solid #eee;font-size:12.5px"',tb='style="padding:6px 5px;font-size:12.5px;font-weight:700;white-space:nowrap"';
+ var h='<div style="margin-top:12px;border-top:1px dashed #ccc;padding-top:6px"><b style="font-size:13px">كشف حركة '+esc(x.nm)+'</b>';
+ h+='<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;margin-top:4px"><thead><tr>'+['التاريخ','التفاصيل','عليه','له','الرصيد'].map(function(t){return '<th style="padding:5px;text-align:start;background:#f7f5f0;font-size:11.5px;white-space:nowrap">'+t+'</th>'}).join('')+'</tr></thead><tbody>';
+ rows.forEach(function(r){al+=r.al;lah+=r.lah;run=al-lah;
+  h+='<tr><td '+td+'>'+r.d+'</td><td '+td+'>'+esc(r.txt)+'</td><td '+td+'>'+(r.al?fmtT(r.al):'')+'</td><td '+td+'>'+(r.lah?fmtT(r.lah):'')+'</td><td '+td+'>'+fmtT(Math.abs(run))+(debt?(run>0?' عليه':run<0?' له':''):'')+'</td></tr>'});
+ h+='<tr style="background:#f7f5f0"><td '+tb+' colspan="2">إجمالي العمليات</td><td '+tb+'>'+fmtT(al)+'</td><td '+tb+'>'+fmtT(lah)+'</td><td '+tb+'>'+(debt?(run>0?'ليّ '+fmtT(run):run<0?'عليّ '+fmtT(-run):'متصافي'):(run>0?'طالع '+fmtT(run):run<0?'داخل '+fmtT(-run):'صفر'))+'</td></tr>';
+ return h+'</tbody></table></div></div>'}
+function tablesHtml(){var h='',ln=debtRows('lent'),ow=debtRows('owe'),qs=qsRows(),ob=obRows(),pe=catRows('out'),co=catRows('in'),wl=walRows();
+ var tag=function(a,k){a.forEach(function(z){z.k=k;z.nm=z.n;z.key=(k==='cat')?nk(z.n):(k==='lent'||k==='owe')?normS(z.n):z.n})};
+ tag(ln,'lent');tag(ow,'owe');tag(qs,'qs');tag(ob,'ob');tag(pe,'cat');tag(co,'cat');tag(wl,'wal');
+ var sum=function(a,k){return a.reduce(function(s2,x){return s2+(x[k]||0)},0)};
+ var oweT=sum(ow,'r')+sum(qs,'r')+sum(ob,'r'),lentT=sum(ln,'r'),cashT=sum(wl,'r');
+ h+='<div class="card"><h3>الجداول</h3><small>كل الأرقام بالجنيه. المتبقي = الإجمالي - المدفوع</small>'+
+  '<div class="row"><span>عليّ (دائنين + أقساط + التزامات)</span><span class="debt" style="font-weight:700">'+fmt(oweT)+'</span></div>'+
+  '<div class="row"><span>ليّ عند الناس</span><span class="in" style="font-weight:700">'+fmt(lentT)+'</span></div>'+
+  '<div class="row"><span>في المحافظ</span><span style="font-weight:700">'+fmt(cashT)+'</span></div>'+
+  '<small>التعديل والإضافة من التبويبات زي ما هي.</small></div>';
+ h+=tblSec('المدينين (ليّ عندهم)','اللي ليّ عند الناس',ln,'',{led:1});
+ h+=tblSec('الدائنين (عليّ لهم)','اللي عليّ للناس',ow,'',{led:1});
+ h+=tblSec('الأقساط والجمعيات','القسط الشهري وعدد الشهور',qs,'',{led:1});
+ h+=tblSec('الالتزامات',ob.length?'المستحق عليّ':'',ob,'');
+ h+=tblSec('المصروفات','كل بند لوحده',pe,'',{led:1});
+ h+=tblSec('الإيراد','كل بند لوحده',co,'',{led:1});
+ h+=tblSec('المحافظ','الإجمالي = اللي دخل، المدفوع = اللي طلع',wl,'',{led:1});
+ return h}
 function render(){
- for(var i=0;i<6;i++)document.getElementById('t'+i).className=i===cur?'on':'';
+ for(var i=0;i<6;i++)document.getElementById('t'+i).className=i===cur?'on':'';try{document.getElementById('t6').className=cur===8?'on':''}catch(e){}
  try{var ri=remInfo();document.getElementById('t3').innerHTML='الالتزامات'+(ri.urg.length?' <span style="background:#b3261e;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">'+ri.urg.length+'</span>':'');remPush()}catch(e){}
  var h='';document.getElementById('eye').innerText=HIDE?'👁 إظهار':'👁 إخفاء';
  if(pendW)h+='<div class="card" style="border-color:#b3261e"><h3>تطبيق المحافظ دي؟</h3>'+pendW.map(function(p){return '<div class="row"><span>'+esc(p.n)+'</span><span>'+fmt(p.o)+'</span></div>'}).join('')+'<small>القوايم والمدخلات التانية مش هتتغير</small><button class="save" onclick="applyWallets()">تطبيق المحافظ</button><button class="sm" onclick="cancelWallets()">إلغاء</button></div>';
@@ -594,6 +670,7 @@ if(cur===5){
   h+='<div class="card"><h3>نسخة احتياطية</h3><button class="sm" onclick="backup()">حفظ نسخة</button><label class="sm" style="display:inline-block">استرجاع<input type="file" accept=".json" onchange="restore(event)" style="display:none"></label></div>';
   h+='<div class="card"><h3>تحديث التطبيق</h3><small>بيجيب آخر نسخة من التطبيق من غير ما يمسح أي حاجة من بياناتك</small><button class="sm" onclick="forceUpdate()">تحديث التطبيق</button></div><div class="msg">'+esc(msg)+'</div>';
  }
+ if(cur===8){h+=tablesHtml()}
  document.getElementById('m').innerHTML=h+edHtml();
  if(FS){['a','wl','n','d','fr'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}

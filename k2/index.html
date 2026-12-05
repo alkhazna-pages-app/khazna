@@ -50,8 +50,8 @@ nav::-webkit-scrollbar{display:none}
 .card.dash h3{font-size:17px;margin-bottom:2px}
 @media(max-width:820px){
  header{right:0;height:52px;padding:0 16px;font-size:14.5px}
- nav{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;border-left:0;border-top:1px solid var(--line);padding:6px;overflow-x:auto;overflow-y:hidden;background:var(--surface)}
- nav button{flex:0 0 auto;text-align:center;padding:9px 12px;font-size:13px}
+ nav{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;gap:0;border-left:0;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow:visible;background:var(--surface)}
+ nav button{flex:1 1 0;min-width:0;text-align:center;padding:9px 1px;font-size:11px;line-height:1.25;border-radius:4px;letter-spacing:0}
  main{margin:0;padding:66px 12px 78px;max-width:none}
  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
  #m th{font-size:11px!important;padding:8px 9px!important}
@@ -64,9 +64,9 @@ nav::-webkit-scrollbar{display:none}
 </style></head><body>
 <header><span>الخزنة ٢ <small id="vl" style="display:inline;margin-inline-start:6px"></small></span><button id="eye" onclick="toggleHide()"></button></header>
 <main id="m"></main>
-<nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">الالتزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">الدائنين</button><button id="t6" onclick="tab(8)">الجداول</button></nav>
+<nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v3',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v4',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -541,7 +541,7 @@ function tablesHtml(){var h='',ln=debtRows('lent'),ow=debtRows('owe'),qs=qsRows(
  return h}
 function render(){
  for(var i=0;i<6;i++)document.getElementById('t'+i).className=i===cur?'on':'';try{document.getElementById('t6').className=cur===8?'on':''}catch(e){}
- try{var ri=remInfo();document.getElementById('t3').innerHTML='الالتزامات';remPush()}catch(e){}
+ try{var ri=remInfo();document.getElementById('t3').innerHTML='التزامات';remPush()}catch(e){}
  var h='';document.getElementById('eye').innerText=HIDE?'👁 إظهار':'👁 إخفاء';
  if(pendW)h+='<div class="card" style="border-color:#b3261e"><h3>تطبيق المحافظ دي؟</h3>'+pendW.map(function(p){return '<div class="row"><span>'+esc(p.n)+'</span><span>'+fmt(p.o)+'</span></div>'}).join('')+'<small>القوايم والمدخلات التانية مش هتتغير</small><button class="save" onclick="applyWallets()">تطبيق المحافظ</button><button class="sm" onclick="cancelWallets()">إلغاء</button></div>';
  if(pendA)h+='<div class="card" style="border-color:#b3261e"><h3>تضيف البنود دي؟</h3>'+(pendA.pin?'<div>المصاريف العادية بتتخصم من: '+esc(pendA.pin)+'</div>':'')+(pendA.in.length?'<div>إيراد: '+pendA.in.map(esc).join('، ')+'</div>':'')+(pendA.out.length?'<div>مصروف: '+pendA.out.map(esc).join('، ')+'</div>':'')+((pendA.nofrom||[]).length?'<div>مصاريف اليوم (مش بتتخصم من محفظة ولا دخل): '+pendA.nofrom.map(esc).join('، ')+'</div>':'')+((pendA.credit||[]).length?'<div>مصدر دفع بالأجل (رصيده صفر، وأي دفع منه بيتسجل دين عليك له): '+pendA.credit.map(esc).join('، ')+'</div>':'')+((pendA.people||[]).length?'<div>أسماء: '+pendA.people.map(esc).join('، ')+'</div>':'')+(Object.keys(pendA.subs||{}).length?'<div>أنواع: '+Object.keys(pendA.subs).map(function(k){return esc(k)+' ('+pendA.subs[k].map(esc).join('، ')+')'}).join(' | ')+'</div>':'')+'<small>بتتضاف على قوائمك من غير ما تمسح حاجة</small><button class="save" onclick="applyAdd()">تطبيق</button><button class="sm" onclick="cancelAdd()">إلغاء</button></div>';

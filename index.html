@@ -27,7 +27,7 @@ textarea{font-size:17px}h3{margin:4px 0 8px}
 #m .tw table{width:auto;min-width:100%;border-collapse:separate;border-spacing:0;margin:0}
 #m .tw th,#m .tw td{border:0!important;border-bottom:1px solid #E3E6E8!important;border-inline-start:1px solid #E3E6E8!important;padding:9px 10px!important;font-size:13px!important;height:auto!important;min-height:0!important;line-height:1.5;white-space:nowrap;background:#fff;vertical-align:middle;min-width:96px}
 #m .tw thead th{position:sticky;top:0;z-index:3;background:#F0F2F4!important;color:#3A4A55!important;font-weight:700!important;font-size:11.5px!important}
-#m .tw th:first-child,#m .tw td:first-child{position:sticky;right:0;z-index:2;min-width:132px;box-shadow:-1px 0 0 #E3E6E8}
+#m .tw th:first-child,#m .tw td:first-child{position:sticky;right:0;z-index:2;min-width:132px;box-shadow:-4px 0 6px -5px rgba(16,24,32,.22),-1px 0 0 #E3E6E8;background-image:linear-gradient(to left,rgba(16,24,32,.055),rgba(16,24,32,0));background-size:9px 100%;background-position:left center;background-repeat:no-repeat}
 #m .tw thead th:first-child{z-index:4}
 #m .tw tbody tr.tot td{position:sticky;bottom:0;z-index:2;background:#F7F8F9!important;font-weight:700;border-top:1px solid #E3E6E8}
 #m .tw tbody tr.tot td:first-child{z-index:3}
@@ -47,7 +47,7 @@ tr.tot td{background:#F7F8F9;font-weight:700}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v109',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='alkhazna.v1',OBK='alkhazna.ob.v1',QK='alkhazna.qs.v1',HK='alkhazna.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],FS=null,cur=0,type='out',msg='',store,APPV='alkhazna-v110',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -185,6 +185,7 @@ function dayCat(flt){if(!dayOuts().length)return '';return '<div class="card" st
 function srcDef(){var b={};D.forEach(function(x){if(x.type==='in')b[x.cat]=(b[x.cat]||0)+x.amount;else if(x.type==='out'&&!x.ajal&&!inL(NOFROM,x.cat)){if(x.froms)x.froms.forEach(function(f){b[f.c]=(b[f.c]||0)-f.a});else{var ef=effFrom(x);if(ef)b[ef]=(b[ef]||0)-x.amount}}});var r={};Object.keys(b).forEach(function(c){if(b[c]<0&&CATS.in.indexOf(c)>=0)r[c]=-b[c]});return r}
 function dayTbl(bd,td,th){var ds=Object.keys(bd).sort().reverse();if(!ds.length)return '';var h='<h4 style="margin:12px 0 4px">كل يوم: الدخل والصرف</h4><table style="width:100%;border-collapse:collapse"><tr><th '+th+'>التاريخ / البند</th><th '+th+'>دخل</th><th '+th+'>صرف</th></tr>';ds.forEach(function(d){var m=bd[d],ks=Object.keys(m).filter(function(k){return m[k][0]||m[k][1]}),ti=0,to=0;ks.forEach(function(k){ti+=m[k][0];to+=m[k][1]});if(!ks.length)return;var p=d.split('-');h+='<tr style="background:#faf8f2"><td '+td+'><b>'+(p.length===3?parseInt(p[2],10)+'/'+parseInt(p[1],10):esc(d))+'</b></td><td '+td+' class="in" style="padding:9px 4px;border-bottom:1px solid #e6e6e6;font-weight:700">'+(ti?fmtT(ti):'')+'</td><td '+td+' class="out" style="padding:9px 4px;border-bottom:1px solid #e6e6e6;font-weight:700">'+(to?fmtT(to):'')+'</td></tr>'+ks.map(function(k){return '<tr><td style="padding:6px 14px;border-bottom:1px solid #eee">'+esc(k)+'</td><td style="padding:6px 4px;border-bottom:1px solid #eee" class="in">'+(m[k][0]?fmtT(m[k][0]):'')+'</td><td style="padding:6px 4px;border-bottom:1px solid #eee" class="out">'+(m[k][1]?fmtT(m[k][1]):'')+'</td></tr>'}).join('')});return h+'</table>'}
 function srcTbl(){var b={},o=[],bd={};var ad=function(c,i,x,dt){if(!b[c]){b[c]=[0,0];o.push(c)}b[c][i]+=x;if(dt){var m=bd[dt]=bd[dt]||{};if(!m[c])m[c]=[0,0];m[c][i]+=x}};CATS.in.forEach(function(c){ad(c,0,0)});D.forEach(function(x){if(x.type==='in'){if(normS(x.cat).indexOf('سداد: ')!==0)ad(x.cat,0,x.amount,x.date)}else if(x.type==='out'&&!x.ajal&&!inL(NOFROM,x.cat)){if(x.froms)x.froms.forEach(function(f){ad(f.c,1,f.a,x.date)});else{var ef=effFrom(x);if(ef)ad(ef,1,x.amount,x.date)}}});var td='style="padding:9px 4px;border-bottom:1px solid #e6e6e6"',th='style="padding:6px 4px;text-align:start"';var tI=0,tO=0;var rows=o.filter(function(c){return b[c][0]||b[c][1]}).map(function(c){tI+=b[c][0];tO+=b[c][1];var d=b[c][0]-b[c][1];return '<tr><td '+td+'><b>'+esc(c)+'</b></td><td '+td+'>'+fmtT(b[c][0])+'</td><td '+td+'>'+fmtT(b[c][1])+'</td><td '+td+' class="'+(d<0?'debt':'in')+'" style="font-weight:700">'+(d<0?'دين '+fmtT(-d):fmtT(d))+'</td></tr>'}).join('');if(!rows)return '';return '<div class="card"><h3>دخل وصرف كل بند</h3><table style="width:100%;border-collapse:collapse"><tr><th '+th+'>البند</th><th '+th+'>دخل</th><th '+th+'>صرف</th><th '+th+'>الفرق</th></tr>'+rows+'<tr style="font-weight:700"><td '+td+'>الإجمالي</td><td '+td+'>'+fmtT(tI)+'</td><td '+td+'>'+fmtT(tO)+'</td><td '+td+'>'+fmtT(tI-tO)+'</td></tr></table>'+dayTbl(bd,td,th)+'<small>من أول ما بدأت. لو الصرف أكتر من الدخل الفرق بيتسجل دين عليك وبيتخصم لوحده من الإيراد الجاي للبند ده. مصاريف اليوم مش داخلة هنا.</small></div>'}
+function hintOnce(){var m=document.getElementById('m');if(!m)return;var o=m.querySelectorAll('.thint'),i;for(i=0;i<o.length;i++)o[i].parentNode.removeChild(o[i]);var ws=m.querySelectorAll('.tw'),t=null;for(i=0;i<ws.length;i++){if(ws[i].scrollWidth>ws[i].clientWidth+4){t=ws[i];break}}if(!t)return;var d=document.createElement('div');d.className='thint';d.textContent='اسحب الجدول أفقيًا تشوف باقي الأعمدة';t.parentNode.insertBefore(d,t.nextSibling)}
 function tab(i){cur=i;msg="";render()}
 function setType(t){type=t;msg='';SPLIT=false;SL=[];render()}
 function g(id){var e=document.getElementById(id);return e?e.value:''}
@@ -454,7 +455,7 @@ function tblSec(title,note,rows,extra,opts){
   return '<tr><td class="gc nm"><b>'+esc(x.n||'—')+'</b>'+(x.s?'<br><small>'+esc(x.s)+'</small>':'')+'</td>'+
    '<td class="gc n">'+fmtT(x.t)+'</td><td class="gc n">'+fmtT(x.p)+'</td><td class="gc n gt '+(x.r>0?'debt':'in')+'">'+fmtT(x.r)+'</td>'+
    '<td class="gc n">'+(x.c?uAr(x.c):'—')+'</td><td class="gc n">'+(x.v?fmtT(x.v):'—')+'</td><td class="gc dt">'+(x.d1||'—')+'</td><td class="gc dt">'+(x.d2||'—')+'</td><td class="gc nt">'+(x.m||'—')+'</td></tr>'}).join('');
- return '<div class="card" style="padding:8px"><h3>'+title+'</h3><small>'+note+'</small><div class="tw"><table class="grid"><thead><tr>'+H.map(function(t){return '<th '+th+'>'+t+'</th>'}).join('')+'</tr></thead><tbody>'+(rows.length?body:'<tr><td '+td+' colspan="9">مفيش حاجة هنا</td></tr>')+'<tr class="tot"><td '+tb+'>الإجمالي</td><td '+tb+'>'+fmtT(T.t)+'</td><td '+tb+'>'+fmtT(T.p)+'</td><td '+tb+'>'+fmtT(T.r)+'</td><td '+tb+' colspan="5">'+(extra||'')+'</td></tr></tbody></table></div><div class="thint">اسحب الجدول أفقيًا تشوف باقي الأعمدة</div>'+((opts&&opts.led)?rows.map(miniLedger).join(''):'')+'</div>'}
+ return '<div class="card" style="padding:8px"><h3>'+title+'</h3><small>'+note+'</small><div class="tw"><table class="grid"><thead><tr>'+H.map(function(t){return '<th '+th+'>'+t+'</th>'}).join('')+'</tr></thead><tbody>'+(rows.length?body:'<tr><td '+td+' colspan="9">مفيش حاجة هنا</td></tr>')+'<tr class="tot"><td '+tb+'>الإجمالي</td><td '+tb+'>'+fmtT(T.t)+'</td><td '+tb+'>'+fmtT(T.p)+'</td><td '+tb+'>'+fmtT(T.r)+'</td><td '+tb+' colspan="5">'+(extra||'')+'</td></tr></tbody></table></div>'+((opts&&opts.led)?rows.map(miniLedger).join(''):'')+'</div>'}
 function debtRows(dir){var g={},o=[];D.forEach(function(x){if(x.type!==dir)return;var k=normS(x.who||x.cat);if(!k)return;
   if(!g[k]){g[k]={n:k,t:0,p:0,pc:0,d1:'',d2:'',m:''};o.push(k)}
   var z=g[k],ps=x.pays||[];z.t+=x.amount;z.p+=x.paid?x.amount:ps.reduce(function(a,p){return a+p.amount},0);z.pc+=ps.length;
@@ -500,7 +501,7 @@ function miniLedger(x){var rows=ldRowsFor(x.k,x.key);if(!rows.length)return '';v
  rows.forEach(function(r){al+=r.al;lah+=r.lah;run=al-lah;
   h+='<tr><td class="gc dt">'+r.d+'</td><td class="gc nt">'+esc(r.txt)+'</td><td class="gc n">'+(r.al?fmtT(r.al):'')+'</td><td class="gc n">'+(r.lah?fmtT(r.lah):'')+'</td><td class="gc n">'+fmtT(Math.abs(run))+(debt?(run>0?' عليه':run<0?' له':''):'')+'</td></tr>'});
  h+='<tr class="tot"><td '+tb+' colspan="2">إجمالي العمليات</td><td '+tb+'>'+fmtT(al)+'</td><td '+tb+'>'+fmtT(lah)+'</td><td '+tb+'>'+(debt?(run>0?'ليّ '+fmtT(run):run<0?'عليّ '+fmtT(-run):'متصافي'):(run>0?'طالع '+fmtT(run):run<0?'داخل '+fmtT(-run):'صفر'))+'</td></tr>';
- return h+'</tbody></table></div><div class="thint">اسحب الجدول أفقيًا تشوف باقي الأعمدة</div></div>'}
+ return h+'</tbody></table></div></div>'}
 function tablesHtml(){var h='',ln=debtRows('lent'),ow=debtRows('owe'),qs=qsRows(),ob=obRows(),pe=catRows('out'),co=catRows('in'),wl=walRows();
  var tag=function(a,k){a.forEach(function(z){z.k=k;z.nm=z.n;z.key=(k==='cat')?nk(z.n):(k==='lent'||k==='owe')?normS(z.n):z.n})};
  tag(ln,'lent');tag(ow,'owe');tag(qs,'qs');tag(ob,'ob');tag(pe,'cat');tag(co,'cat');tag(wl,'wal');
@@ -691,7 +692,7 @@ if(cur===5){
   h+='<div class="card"><h3>تحديث التطبيق</h3><small>بيجيب آخر نسخة من التطبيق من غير ما يمسح أي حاجة من بياناتك</small><button class="sm" onclick="forceUpdate()">تحديث التطبيق</button></div><div class="msg">'+esc(msg)+'</div>';
  }
  if(cur===8){h+=tablesHtml()}
- document.getElementById('m').innerHTML=h+edHtml();
+ document.getElementById('m').innerHTML=h+edHtml();hintOnce();
  if(FS){['a','wl','n','d','fr'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}
 if(store){loadCfg();trLoad();load();migr77();migr83();migr85();migr89();migr90();migr105();healWallets();linkPass()}checkHash();render();try{verCheck()}catch(e){}

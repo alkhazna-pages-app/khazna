@@ -1,5 +1,5 @@
 const P='alkhazna-v';
-const V='alkhazna-v106';
+const V='alkhazna-v107';
 const OCRC='alkhazna-ocr';
 const OCRH=['cdn.jsdelivr.net','tessdata.projectnaptha.com','unpkg.com'];
 const FILES=['./','./index.html','./manifest.webmanifest'];
@@ -16,7 +16,10 @@ self.addEventListener('fetch',function(e){
  if(e.request.method!=='GET')return;
  var u=new URL(e.request.url);
  if(OCRH.indexOf(u.hostname)>-1){e.respondWith(caches.open(OCRC).then(function(c){return c.match(e.request).then(function(r){return r||fetch(e.request).then(function(fr){if(fr&&(fr.ok||fr.type==='opaque'))c.put(e.request,fr.clone());return fr})})}));return}
+ var SP=new URL(self.registration.scope).pathname;if(u.pathname.indexOf(SP)!==0)return;
+ var ownNav=(u.pathname===SP||u.pathname===SP.replace(/\/$/,'')||u.pathname===SP+'index.html');
  if(e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/')){
+  if(!ownNav)return;
   e.respondWith(fetch(e.request,{cache:'no-store'}).then(function(r){if(r&&r.ok){try{var a=r.clone(),b=r.clone();caches.open(V).then(function(c){return c.put('./index.html',a)}).catch(function(){});b.text().then(function(t){if(t)return mPut('index.html',t)}).catch(function(){})}catch(x){}}return r}).catch(function(){return caches.match('./index.html',{ignoreSearch:true}).then(function(m){return m||shell()})}));
   return}
  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(function(r){return r||fetch(e.request).catch(function(){if(u.pathname.endsWith('manifest.webmanifest'))return mGet('manifest.webmanifest').then(function(t){return t?new Response(t,{status:200,headers:{'Content-Type':'application/manifest+json'}}):caches.match('./index.html',{ignoreSearch:true})});return caches.match('./index.html',{ignoreSearch:true})})}));

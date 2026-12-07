@@ -24,3 +24,5 @@ self.addEventListener('fetch',function(e){
   return}
  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(function(r){return r||fetch(e.request).catch(function(){if(u.pathname.endsWith('manifest.webmanifest'))return mGet('manifest.webmanifest').then(function(t){return t?new Response(t,{status:200,headers:{'Content-Type':'application/manifest+json'}}):caches.match('./index.html',{ignoreSearch:true})});return caches.match('./index.html',{ignoreSearch:true})})}));
 });
+
+// redeploy nudge 137
